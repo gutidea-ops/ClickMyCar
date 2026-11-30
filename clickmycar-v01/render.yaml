@@ -1,0 +1,27 @@
+# Render "Blueprint": tells Render how to run ClickMyCar.
+# Render asks you for each secret value (sync: false) when you create the service, so no keys are stored in this file.
+services:
+  - type: web
+    name: clickmycar
+    runtime: node
+    plan: starter            # about $7/month, always on
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NO_OPEN
+        value: "1"
+      - key: RATE_LIMIT      # lookups per visitor per 10 minutes
+        value: "20"
+      - key: MOT_CLIENT_ID
+        sync: false
+      - key: MOT_CLIENT_SECRET
+        sync: false
+      - key: MOT_API_KEY
+        sync: false
+      - key: MOT_SCOPE
+        value: https://tapi.dvsa.gov.uk/.default
+      - key: MOT_TOKEN_URL
+        sync: false
+      - key: DVLA_API_KEY
+        sync: false

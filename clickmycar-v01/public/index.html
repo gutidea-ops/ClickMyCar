@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ClickMyCar v01</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 16px}h2{font-size:16px;margin:0 0 10px}
+form{display:flex;gap:8px;margin-bottom:8px}
+.plate{flex:1 1 200px;min-width:0;max-width:320px;font:700 24px/1 system-ui;text-transform:uppercase;text-align:center;letter-spacing:2px;padding:12px;border:2px solid #111;border-radius:8px;background:#fdd835;color:#111}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
+.hint{color:var(--muted);font-size:13px;margin:0 0 20px}.hint a{color:var(--accent);cursor:pointer;text-decoration:underline}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;width:34%}.t th{width:auto;font-size:13px}
+.src{font-size:11px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ver{font-size:12px;color:var(--muted);font-weight:400}.pill.info{color:var(--accent)}.opt{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:6px 0;margin:0 0 6px}.opt input{width:20px;height:20px;margin:0;flex:0 0 auto}.err{color:var(--bad);font-size:13px}.demo{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+details summary{cursor:pointer}pre{white-space:pre-wrap;font-size:12px}
+ul{margin:4px 0 0 18px;padding:0}
+@media (max-width:600px){
+  main{padding:16px 16px 48px}
+  h1{font-size:20px}
+  .pill{font-size:13px;padding:4px 11px}
+  .hist .hh{display:none}
+  .hist,.hist tbody,.hist tr,.hist td{display:block;width:100%}
+  .hist tr{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px}
+  .hist td{border:0;padding:4px 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:right}
+  .hist td::before{content:attr(data-label);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>🚗 ClickMyCar <span class="ver">v01</span></h1>
+  <form id="f"><input class="plate" id="reg" placeholder="AB12 CDE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Check</button></form>
+  <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
+  <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a>.</p>
+  <div id="out"></div>
+</main>
+<script src="tax.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const label = k => k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+const isDate = v => typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v);
+const fmt = v => v===true?'Yes':v===false?'No':isDate(v)?new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):v;
+const cls = v => /^(valid|taxed|passed)$/i.test(v)?'ok':/^(not valid|untaxed|sorn|failed)$/i.test(v)?'bad':'warn';
+
+// Sample data so the page can be tested with no server and no keys
+const DEMO = {reg:'DEMO',
+  dvla:{ok:true,data:{registrationNumber:'DEMO',taxStatus:'Taxed',taxDueDate:'2027-03-01',motStatus:'Valid',motExpiryDate:'2027-02-14',make:'FORD',colour:'BLUE',fuelType:'PETROL',engineCapacity:998,co2Emissions:112,yearOfManufacture:2018,monthOfFirstRegistration:'2018-05',dateOfLastV5CIssued:'2022-06-20',wheelplan:'2 AXLE RIGID BODY',typeApproval:'M1',revenueWeight:0,euroStatus:'EURO 6',markedForExport:false,realDrivingEmissions:'1'}},
+  mot:{ok:true,data:{registration:'DEMO',make:'FORD',model:'FIESTA',firstUsedDate:'2018-05-10',fuelType:'Petrol',primaryColour:'Blue',hasOutstandingRecall:'No',motTests:[
+    {completedDate:'2026-02-10',testResult:'PASSED',expiryDate:'2027-02-14',odometerValue:61240,odometerUnit:'MI',odometerResultType:'READ',motTestNumber:'1234 5678 9012',defects:[{type:'ADVISORY',text:'Front brake disc worn, pitted or scored, but not seriously weakened',dangerous:false},{type:'ADVISORY',text:'Tyre worn close to legal limit/worn on edge (offside rear)',dangerous:false}]},
+    {completedDate:'2025-02-08',testResult:'FAILED',odometerValue:52110,odometerUnit:'MI',odometerResultType:'READ',motTestNumber:'2345 6789 0123',defects:[{type:'MAJOR',text:'Nearside front tyre has a cut in excess of the requirements',dangerous:false},{type:'MINOR',text:'Exhaust has minor leak of gas',dangerous:false}]},
+    {completedDate:'2025-02-09',testResult:'PASSED',expiryDate:'2026-02-14',odometerValue:52120,odometerUnit:'MI',odometerResultType:'READ',motTestNumber:'3456 7890 1234',defects:[]}]}}};
+
+function rows(obj, src){
+  return Object.entries(obj).filter(([k,v])=>v!==null&&v!==undefined&&typeof v!=='object')
+    .map(([k,v])=>`<tr><th>${label(k)}</th><td>${esc(fmt(v))}</td><td class="src">${src}</td></tr>`).join('');
+}
+
+function render(d, opts = {}){
+  let h = '';
+  const dv = d.dvla.ok ? d.dvla.data : null, mot = d.mot.ok ? d.mot.data : null;
+  const tx = dv ? roadTax(dv, opts) : null;
+  if (d.reg==='DEMO') h += `<div class="badges"><span class="pill demo">Demo data, not a real vehicle</span></div>`;
+
+  if (dv) h += `<div class="badges">
+    <span class="pill ${cls(dv.taxStatus)}">Tax: ${esc(dv.taxStatus||'?')}${dv.taxDueDate?' (due '+fmt(dv.taxDueDate)+')':''}</span>
+    ${tx&&tx.headline?`<span class="pill info">Road tax cost: ${esc(tx.headline)}</span>`:''}
+    <span class="pill ${cls(dv.motStatus)}">MOT: ${esc(dv.motStatus||'?')}${dv.motExpiryDate?' (expires '+fmt(dv.motExpiryDate)+')':''}</span>
+    ${mot&&mot.hasOutstandingRecall&&/yes|unknown/i.test(mot.hasOutstandingRecall)?`<span class="pill bad">Outstanding recall: ${esc(mot.hasOutstandingRecall)}</span>`:''}</div>`;
+
+  if (tx) h += `<div class="card"><h2>Road tax cost</h2>${tx.basis?`<p class="src" style="margin:0 0 8px">${esc(tx.basis)}</p>`:''}${tx.rows.length?`<table class="t"><tr><th>Option</th><th>Cost</th></tr>${tx.rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b>${r[2]?` <span class="src">${r[2]}</span>`:''}</td></tr>`).join('')}</table>`:''}${tx.notes.map(n=>`<p class="src">${esc(n)}</p>`).join('')}<p class="src">Rates checked ${TAX.asOf} from <a href="${TAX.source}" target="_blank" rel="noopener">GOV.UK</a>. They change each April.</p></div>`;
+
+  let body = '';
+  if (dv) body += rows(dv,'DVLA');
+  if (mot) {
+    const { motTests, ...rest } = mot;
+    body += rows(rest,'DVSA MOT');
+    if (motTests && motTests.length) body += `<tr><th>MOT tests on record</th><td>${motTests.length}</td><td class="src">DVSA MOT</td></tr>`;
+  }
+  if (body) h += `<div class="card"><h2>Vehicle details</h2><table>${body}</table></div>`;
+  if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(JSON.stringify(d.dvla.error))}</div>`;
+  if (!d.mot.ok) h += `<div class="card err">MOT lookup failed: ${esc(JSON.stringify(d.mot.error))}</div>`;
+
+  const tests = mot?.motTests || [];
+  if (tests.length) {
+    const latest = tests[0];
+    const todo = (latest.defects||[]).filter(x=>x.type!=='PASS');
+    if (todo.length) h += `<div class="card"><h2>Latest test (${fmt(latest.completedDate)}): items to sort</h2><table class="t"><tr><th>Type</th><th>Issue</th></tr>${
+      todo.map(x=>`<tr><td><span class="pill ${/FAIL|MAJOR|DANGEROUS/.test(x.type)||x.dangerous?'bad':'warn'}">${esc(x.dangerous?'DANGEROUS':x.type)}</span></td><td>${esc(x.text)}</td></tr>`).join('')}</table></div>`;
+
+    h += `<div class="card"><h2>MOT history</h2><table class="t hist"><tr class="hh"><th>Date</th><th>Result</th><th>Mileage</th><th>Expiry</th><th>Test no.</th><th>Issues</th></tr>${
+      tests.map(t=>{
+        const df = t.defects||[];
+        return `<tr><td data-label="Date">${fmt(t.completedDate)}</td><td data-label="Result"><span class="pill ${cls(t.testResult)}">${esc(t.testResult)}</span></td>
+        <td data-label="Mileage">${t.odometerValue!=null?Number(t.odometerValue).toLocaleString()+' '+esc(t.odometerUnit||''):'–'}${t.odometerResultType&&t.odometerResultType!=='READ'?' <span class="src">('+esc(t.odometerResultType)+')</span>':''}</td>
+        <td data-label="Expiry">${t.expiryDate?fmt(t.expiryDate):'–'}</td><td class="src" data-label="Test no.">${esc(t.motTestNumber||'')}</td>
+        <td data-label="Issues">${df.length?`<details><summary>${df.length}</summary><ul>${df.map(x=>`<li><b>${esc(x.type)}</b>: ${esc(x.text)}</li>`).join('')}</ul></details>`:'–'}</td></tr>`}).join('')}</table></div>`;
+  }
+
+  h += `<details class="card"><summary>Raw API responses</summary><pre>${esc(JSON.stringify({dvla:d.dvla,mot:d.mot},null,2))}</pre></details>`;
+  $('#out').innerHTML = h;
+}
+
+let lastReg = null;
+async function go(reg){
+  reg = reg.replace(/\s/g,'').toUpperCase();
+  if (!reg) return;
+  lastReg = reg;
+  if (reg==='DEMO') return render(DEMO, {motorhome: $('#mh').checked});
+  if (location.protocol==='file:') {
+    $('#out').innerHTML = '<div class="card err">Real lookups need the server running. Double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac), or run <code>node server.js</code>. Until then, <b>DEMO</b> works.</div>';
+    return;
+  }
+  $('#out').innerHTML = '<div class="card">Looking up '+esc(reg)+'…</div>';
+  try {
+    const r = await fetch('/api/vehicle/'+encodeURIComponent(reg));
+    const j = await r.json();
+    if (!r.ok) { $('#out').innerHTML = '<div class="card err">'+esc(j.error || 'Something went wrong. Please try again.')+'</div>'; return; }
+    render(j, {motorhome: $('#mh').checked});
+  }
+  catch(err){ $('#out').innerHTML = '<div class="card err">Could not reach ClickMyCar. Check your connection and try again.</div>'; }
+}
+$('#f').addEventListener('submit', e => { e.preventDefault(); go($('#reg').value); });
+$('#mh').addEventListener('change', () => { if (lastReg) go(lastReg); });
+$('#demo').addEventListener('click', () => { $('#reg').value='DEMO'; go('DEMO'); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
