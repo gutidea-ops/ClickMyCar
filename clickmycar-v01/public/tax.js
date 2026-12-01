@@ -201,13 +201,9 @@ function baseTax(dv, opts = {}) {
   if (f >= '2017-04') {
     const c = T.cars2017;
     out.basis = 'Car registered on or after 1 April 2017' + (dv.co2Emissions != null ? ' · ' + dv.co2Emissions + ' g/km' : '');
-    if (electric && f < '2025-04') {
-      out.rows = [['Annual road tax', '£0', 'zero emission cars registered before April 2025 are exempt']];
-      out.headline = '£0 a year';
-    } else {
-      out.rows = rateRows(c.standard);
-      out.headline = gbp(c.standard[0]) + ' a year';
-    }
+    // Since 1 April 2025 electric cars pay the same standard rate as petrol and diesel (GOV.UK table: 'Petrol or diesel, Electric & Alternative Fuel')
+    out.rows = rateRows(c.standard);
+    out.headline = gbp(c.standard[0]) + ' a year';
     // First-year rate only applies while the car is under a year old
     const [fy, fm] = f.split('-').map(Number);
     const now = new Date();
@@ -232,6 +228,7 @@ function baseTax(dv, opts = {}) {
       return out;
     }
     if (dv.artEndDate) return out;  // supplement period already over
+    if (electric && f < '2025-04') { out.notes.push('Electric cars registered before 1 April 2025 do not pay the expensive car supplement.'); return out; }
     out.notes.push('If the list price was over £40,000 (£50,000 for electric) an extra supplement applies for 5 years from the second tax payment, making it ' + gbp(x[0]) + ' for 12 months (' + gbp(x[2]) + ' by monthly Direct Debit). List price is not in the DVLA data, so it is not included above.');
     return out;
   }
