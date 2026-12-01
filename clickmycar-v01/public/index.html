@@ -123,8 +123,8 @@ function render(d, opts = {}){
   if (tests.length) {
     const latest = tests[0];
     const todo = (latest.defects||[]).filter(x=>x.type!=='PASS');
-    if (todo.length) h += `<div class="card"><h2>Latest test (${fmt(latest.completedDate)}): items to sort</h2><table class="t"><tr><th>Type</th><th>Issue</th></tr>${
-      todo.map(x=>`<tr><td><span class="pill ${/FAIL|MAJOR|DANGEROUS/.test(x.type)||x.dangerous?'bad':'warn'}">${esc(x.dangerous?'DANGEROUS':x.type)}</span></td><td>${esc(x.text)}</td></tr>`).join('')}</table></div>`;
+    if (todo.length) h += `<details class="card"><summary><h2>Latest test (${fmt(latest.completedDate)}): items to sort</h2></summary><table class="t"><tr><th>Type</th><th>Issue</th></tr>${
+      todo.map(x=>`<tr><td><span class="pill ${/FAIL|MAJOR|DANGEROUS/.test(x.type)||x.dangerous?'bad':'warn'}">${esc(x.dangerous?'DANGEROUS':x.type)}</span></td><td>${esc(x.text)}</td></tr>`).join('')}</table></details>`;
 
     h += `<details class="card"><summary><h2>MOT history</h2></summary><table class="t hist"><tr class="hh"><th>Date</th><th>Result</th><th>Mileage</th><th>Expiry</th><th>Test no.</th><th>Issues</th></tr>${
       tests.map(t=>{
