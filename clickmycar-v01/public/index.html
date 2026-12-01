@@ -73,11 +73,6 @@ const DEMO2 = {reg:'DEMO2',
   dvla:{ok:true,data:{registrationNumber:'DEMO2',taxStatus:'Taxed',taxDueDate:'2027-04-01',motStatus:'No details held by DVLA',make:'AUSTIN',colour:'RED',fuelType:'PETROL',engineCapacity:998,yearOfManufacture:1979,monthOfFirstRegistration:'1979-06',dateOfLastV5CIssued:'2019-03-11',wheelplan:'2 AXLE RIGID BODY',revenueWeight:0,markedForExport:false}},
   mot:{ok:true,data:{registration:'DEMO2',make:'AUSTIN',model:'MINI',firstUsedDate:'1979-06-02',fuelType:'Petrol',primaryColour:'Red',hasOutstandingRecall:'No',motTests:[]}}};
 
-function rows(obj, src){
-  return Object.entries(obj).filter(([k,v])=>v!==null&&v!==undefined&&typeof v!=='object')
-    .map(([k,v])=>`<tr><th>${label(k)}</th><td>${esc(fmt(v))}</td></tr>`).join('');
-}
-
 function render(d, opts = {}){
   let h = '';
   const dv = d.dvla.ok ? d.dvla.data : null, mot = d.mot.ok ? d.mot.data : null;
@@ -94,14 +89,32 @@ function render(d, opts = {}){
 
   if (tx) h += `<div class="card"><h2>Road tax cost</h2>${tx.basis?`<p class="src" style="margin:0 0 8px">${esc(tx.basis)}</p>`:''}${tx.rows.length?`<table class="t"><tr><th>Option</th><th>Cost</th></tr>${tx.rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b>${r[2]?` <span class="src">${r[2]}</span>`:''}</td></tr>`).join('')}</table>`:''}${tx.notes.map(n=>`<p class="src">${esc(n)}</p>`).join('')}<p class="src">Rates checked ${TAX.asOf} from <a href="${TAX.source}" target="_blank" rel="noopener">GOV.UK</a>. They change each April.</p></div>`;
 
-  let body = '';
-  if (dv) body += rows(dv,'DVLA');
-  if (mot) {
-    const { motTests, ...rest } = mot;
-    body += rows(rest,'DVSA MOT');
-    if (motTests && motTests.length) body += `<tr><th>MOT tests on record</th><td>${motTests.length}</td></tr>`;
-  }
-  if (body) h += `<div class="card"><h2>Vehicle details</h2><table>${body}</table></div>`;
+  // Vehicle details: fixed list, in this order. DVLA first, DVSA MOT as fallback.
+  const v = dv || {}, m = mot || {};
+  const pick = (...xs) => xs.find(x => x !== null && x !== undefined && x !== '');
+  const month = s => /^\d{4}-\d{2}$/.test(s||'') ? new Date(s+'-01').toLocaleDateString('en-GB',{month:'short',year:'numeric'}) : s;
+  const yn = x => x===true||/^yes$/i.test(x)?'Yes':x===false||/^no$/i.test(x)?'No':x;
+  const eng = pick(v.engineCapacity, m.engineSize);
+  const co2 = v.co2Emissions;
+  const details = [
+    ['Registration Number', pick(v.registrationNumber, m.registration)],
+    ['Make', pick(v.make, m.make)],
+    ['Model', m.model],
+    ['Colour', pick(v.colour, m.primaryColour)],
+    ['Engine Size', eng!=null ? Number(eng).toLocaleString()+' cc' : null],
+    ['Fuel Type', pick(v.fuelType, m.fuelType)],
+    ['Co2 Emissions', co2!=null ? co2+' g/km' : null],
+    ['Manufacture Date', pick(m.manufactureDate, v.yearOfManufacture)],
+    ['Registration Date', pick(m.registrationDate, month(v.monthOfFirstRegistration), m.firstUsedDate)],
+    ['Date Of Last V5 C Issued', v.dateOfLastV5CIssued],
+    ['Tax Status', v.taxStatus],
+    ['Mot Status', v.motStatus],
+    ['Mot Expiry Date', v.motExpiryDate],
+    ['Has Outstanding Recall', yn(m.hasOutstandingRecall)],
+    ['Marked For Export', yn(v.markedForExport)],
+  ];
+  if (dv || mot) h += `<div class="card"><h2>Vehicle details</h2><table>${
+    details.map(([k,val])=>`<tr><th>${k}</th><td>${val==null||val===''?'–':esc(fmt(val))}</td></tr>`).join('')}</table></div>`;
   if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(errText(d.dvla.error))}</div>`;
   if (!d.mot.ok) h += `<div class="card err">MOT lookup failed: ${esc(errText(d.mot.error))}</div>`;
 
