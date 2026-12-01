@@ -27,6 +27,7 @@ th{color:var(--muted);font-weight:500;width:34%}.t th{width:auto;font-size:13px}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .ver{font-size:12px;color:var(--muted);font-weight:400}.pill.info{color:var(--accent)}.opt{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:6px 0;margin:0 0 6px}.opt input{width:20px;height:20px;margin:0;flex:0 0 auto}.err{color:var(--bad);font-size:13px}.demo{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.share{background:transparent;color:var(--accent);border:1px solid var(--accent);min-height:40px;padding:0 16px;margin:0 0 16px}.toast{font-size:13px;color:var(--ok);margin-left:10px}
 details summary{cursor:pointer}pre{white-space:pre-wrap;font-size:12px}
 ul{margin:4px 0 0 18px;padding:0}
 @media (max-width:600px){
@@ -75,6 +76,7 @@ function render(d, opts = {}){
   let h = '';
   const dv = d.dvla.ok ? d.dvla.data : null, mot = d.mot.ok ? d.mot.data : null;
   const tx = dv ? roadTax(dv, opts) : null;
+  h += `<button type="button" class="share" id="share">Share this check</button><span class="toast" id="toast"></span>`;
   if (d.reg==='DEMO') h += `<div class="badges"><span class="pill demo">Demo data, not a real vehicle</span></div>`;
 
   if (dv) h += `<div class="badges">
@@ -114,6 +116,24 @@ function render(d, opts = {}){
 
   h += `<details class="card"><summary>Raw API responses</summary><pre>${esc(JSON.stringify({dvla:d.dvla,mot:d.mot},null,2))}</pre></details>`;
   $('#out').innerHTML = h;
+  $('#share').addEventListener('click', share);
+}
+
+// Links like ?reg=AB12CDE open straight onto that vehicle, so a check can be sent to someone
+function linkFor(reg){
+  const u = new URL(location.href);
+  u.search = ''; u.hash = '';
+  if (reg) u.searchParams.set('reg', reg);
+  if ($('#mh').checked) u.searchParams.set('mh', '1');
+  return u.toString();
+}
+async function share(){
+  const url = linkFor(lastReg), title = 'ClickMyCar: ' + lastReg;
+  try {
+    if (navigator.share) return await navigator.share({ title, url });
+    await navigator.clipboard.writeText(url);
+    $('#toast').textContent = 'Link copied';
+  } catch (e) { if (e.name !== 'AbortError') prompt('Copy this link:', url); }
 }
 
 let lastReg = null;
@@ -121,6 +141,7 @@ async function go(reg){
   reg = reg.replace(/\s/g,'').toUpperCase();
   if (!reg) return;
   lastReg = reg;
+  if (location.protocol !== 'file:') history.replaceState(null, '', linkFor(reg));
   if (reg==='DEMO') return render(DEMO, {motorhome: $('#mh').checked});
   if (location.protocol==='file:') {
     $('#out').innerHTML = '<div class="card err">Real lookups need the server running. Double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac), or run <code>node server.js</code>. Until then, <b>DEMO</b> works.</div>';
@@ -138,6 +159,14 @@ async function go(reg){
 $('#f').addEventListener('submit', e => { e.preventDefault(); go($('#reg').value); });
 $('#mh').addEventListener('change', () => { if (lastReg) go(lastReg); });
 $('#demo').addEventListener('click', () => { $('#reg').value='DEMO'; go('DEMO'); });
+{
+  const q = new URLSearchParams(location.search);
+  // The access code is saved by the server as a cookie; take it out of the address bar so it isn't passed on by accident
+  if (q.has('code') && location.protocol !== 'file:') { q.delete('code'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }
+  if (q.get('mh') === '1') $('#mh').checked = true;
+  const r = (q.get('reg') || '').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 8);
+  if (r) { $('#reg').value = r.toUpperCase(); go(r); }
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

@@ -4,7 +4,7 @@ services:
   - type: web
     name: clickmycar
     runtime: node
-    plan: starter            # about $7/month, always on
+    plan: starter            # about $7/month, always on. Use "free" for testing (it sleeps when idle; the first visit then takes ~1 minute)
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /
@@ -13,6 +13,8 @@ services:
         value: "1"
       - key: RATE_LIMIT      # lookups per visitor per 10 minutes
         value: "20"
+      - key: ACCESS_CODE     # optional: friends need a link ending in ?code=<this> to do real lookups
+        sync: false
       - key: MOT_CLIENT_ID
         sync: false
       - key: MOT_CLIENT_SECRET
