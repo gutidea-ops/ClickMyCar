@@ -26,7 +26,7 @@ th{color:var(--muted);font-weight:500;width:34%}.t th{width:auto;font-size:13px}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.ver{font-size:12px;color:var(--muted);font-weight:400}h1 .cars{white-space:nowrap}.fuelf{display:flex;flex-wrap:wrap;gap:8px;margin:0}.fuelf input,.fuelf select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:15px}.fuelf input{flex:1 1 160px;min-width:0;text-transform:uppercase}.fuelf select{flex:1 1 140px}.fuelf button{flex:0 0 auto}.station{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.station:last-child{border-bottom:0}.station .p{font:700 20px/1.1 system-ui;white-space:nowrap;text-align:right}.station .m{min-width:0}.station a{color:var(--accent)}footer.ver{text-align:center;margin-top:24px}.pill.info{color:var(--accent)}.opt{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:6px 0;margin:0 0 6px}.opt input{width:20px;height:20px;margin:0;flex:0 0 auto}.err{color:var(--bad);font-size:13px}.demo{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.ver{font-size:12px;color:var(--muted);font-weight:400}h1 .cars{white-space:nowrap}footer.ver{text-align:center;margin-top:24px}.pill.info{color:var(--accent)}.opt{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:6px 0;margin:0 0 6px}.opt input{width:20px;height:20px;margin:0;flex:0 0 auto}.err{color:var(--bad);font-size:13px}.demo{background:#fef3c7;color:#92400e;border-color:#fcd34d}
 details summary{cursor:pointer}pre{white-space:pre-wrap;font-size:12px}
 ul{margin:4px 0 0 18px;padding:0}
 @media (max-width:600px){
@@ -48,20 +48,6 @@ ul{margin:4px 0 0 18px;padding:0}
   <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
   <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a> or a <a id="demo2">classic car demo</a>.</p>
   <div id="out"></div>
-  <section class="card" id="fuel">
-    <h2>⛽ Cheapest fuel near you</h2>
-    <form id="ff" class="fuelf">
-      <input id="pc" placeholder="Postcode, e.g. SW1A 1AA" autocomplete="postal-code" autocapitalize="characters" maxlength="8">
-      <select id="ft" aria-label="Fuel type">
-        <option value="E10">Unleaded (E10)</option><option value="E5">Super unleaded (E5)</option>
-        <option value="B7_STANDARD">Diesel</option><option value="B7_PREMIUM">Premium diesel</option>
-      </select>
-      <select id="fr" aria-label="Distance"><option value="2">Within 2 miles</option><option value="5" selected>Within 5 miles</option><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option></select>
-      <button>Find</button>
-    </form>
-    <p class="hint" style="margin:6px 0 0"><a id="geo">Use my location</a></p>
-    <div id="fuelout"></div>
-  </section>
   <footer class="ver">ClickMyCar v03</footer>
 </main>
 <script src="tax.js"></script>
@@ -137,7 +123,6 @@ function render(d, opts = {}){
 
   h += `<details class="card"><summary>Raw API responses</summary><pre>${esc(JSON.stringify({dvla:d.dvla,mot:d.mot},null,2))}</pre></details>`;
   $('#out').innerHTML = h;
-  const ft = fuelFor(dv); if (ft) $('#ft').value = ft;
 }
 
 let lastReg = null;
@@ -160,33 +145,6 @@ async function go(reg){
   }
   catch(err){ $('#out').innerHTML = '<div class="card err">Could not reach ClickMyCar. Check your connection and try again.</div>'; }
 }
-// ---- Cheapest fuel near you ----
-const pen = p => p.toFixed(1) + 'p';
-function fuelFor(dv){ const f = String(dv && dv.fuelType || '').toUpperCase(); return /DIESEL/.test(f) ? 'B7_STANDARD' : /PETROL|HYBRID/.test(f) ? 'E10' : null; }
-async function findFuel(params){
-  const out = $('#fuelout');
-  out.innerHTML = '<p class="src">Finding prices…</p>';
-  try {
-    const q = new URLSearchParams({ fuel: $('#ft').value, radius: $('#fr').value, ...params });
-    const r = await fetch('/api/fuel?' + q);
-    const j = await r.json();
-    if (!r.ok) { out.innerHTML = '<p class="err">' + esc(j.error || 'Fuel prices are unavailable right now.') + '</p>'; return; }
-    if (!j.stations.length) { out.innerHTML = '<p class="src">No ' + esc(j.fuelName) + ' prices found within ' + j.radius + ' miles. Try a bigger distance.</p>'; return; }
-    out.innerHTML = j.stations.map((s, i) => `<div class="station"><div class="m"><b>${i === 0 ? '🏆 ' : ''}${esc(s.name)}</b>${s.brand && s.brand !== s.name ? ' <span class="src">' + esc(s.brand) + '</span>' : ''}<br>
-      <span class="src">${esc([s.address, s.postcode].filter(Boolean).join(', '))} · ${s.miles} miles${s.motorway ? ' · motorway services' : ''}</span><br>
-      <a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Directions</a></div>
-      <div class="p">${pen(s.price)}<div class="src" style="font-weight:400">per litre</div></div></div>`).join('')
-      + `<p class="src">${j.count} station${j.count === 1 ? '' : 's'} with ${esc(j.fuelName)} within ${j.radius} miles. Prices from the GOV.UK Fuel Finder, updated ${new Date(j.pricesAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Check the price at the pump.</p>`;
-  } catch { out.innerHTML = '<p class="err">Could not reach ClickMyCar. Check your connection and try again.</p>'; }
-}
-$('#ff').addEventListener('submit', e => { e.preventDefault(); const pc = $('#pc').value.trim(); if (!pc) { $('#fuelout').innerHTML = '<p class="err">Enter a postcode, or tap Use my location.</p>'; return; } findFuel({ postcode: pc }); });
-$('#geo').addEventListener('click', () => {
-  if (!navigator.geolocation) { $('#fuelout').innerHTML = '<p class="err">Your browser cannot share its location. Enter a postcode instead.</p>'; return; }
-  $('#fuelout').innerHTML = '<p class="src">Getting your location…</p>';
-  navigator.geolocation.getCurrentPosition(p => findFuel({ lat: p.coords.latitude.toFixed(4), lng: p.coords.longitude.toFixed(4) }),
-    () => { $('#fuelout').innerHTML = '<p class="err">Location was not shared. Enter a postcode instead.</p>'; }, { timeout: 10000, maximumAge: 300000 });
-});
-
 $('#f').addEventListener('submit', e => { e.preventDefault(); go($('#reg').value); });
 $('#mh').addEventListener('change', () => { if (lastReg) go(lastReg); });
 $('#demo').addEventListener('click', () => { $('#reg').value='DEMO'; go('DEMO'); });

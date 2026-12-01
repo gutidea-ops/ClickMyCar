@@ -1,7 +1,6 @@
 // Zero-dependency server (Node 18+). API keys stay here, never in the browser.
 const http = require('http'), fs = require('fs'), path = require('path'), { exec } = require('child_process');
 const { E, lookupDvla, lookupMot } = require('./lib');
-const fuel = require('./fuel');
 const PORT = E.PORT || 3000;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -64,12 +63,6 @@ setInterval(() => {
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/fuel') {
-    const q = Object.fromEntries(url.searchParams);
-    const r = await fuel.cheapest({ lat: q.lat, lng: q.lng, postcode: q.postcode, fuel: q.fuel, radius: q.radius });
-    res.writeHead(r.ok ? 200 : r.status || 500, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(r.ok ? r.data : { error: r.error }));
-  }
   const m = url.pathname.match(/^\/api\/vehicle\/([A-Za-z0-9 ]{2,8})$/);
   if (m) {
     const reg = decodeURIComponent(m[1]).replace(/\s/g, '').toUpperCase();
@@ -95,7 +88,6 @@ http.createServer(async (req, res) => {
     res.end(buf);
   });
 }).listen(PORT, () => {
-  fuel.start();
   const link = 'http://localhost:' + PORT;
   const phone = phoneLinks();
   console.log('\n  ClickMyCar v03 is running at ' + link +

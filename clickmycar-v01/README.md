@@ -43,13 +43,3 @@ Visitors only see a short message. The full reason is in the Render **Logs** tab
 All rates are in `public/tax.js`. Update the numbers there every April (source: https://www.gov.uk/vehicle-tax-rate-tables).
 
 Keys live in `.env` (never commit it). On a host, set the same values as environment variables.
-
-## Cheapest fuel near you (optional)
-
-Uses the free GOV.UK Fuel Finder data. To switch it on:
-
-1. Register at https://www.developer.fuel-finder.service.gov.uk (sign in with GOV.UK One Login) to get a client ID and client secret.
-2. Add them as `FUEL_CLIENT_ID` and `FUEL_CLIENT_SECRET` (in `.env` on your PC, and in Render > Environment for the live site).
-
-After a restart the server downloads every UK forecourt (takes a minute or two), then refreshes prices every 30 minutes.
-Postcodes are turned into a location with the free postcodes.io service.
