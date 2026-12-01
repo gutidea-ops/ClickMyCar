@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>ClickMyCar v02</title>
+<title>ClickMyCar v03</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
@@ -43,10 +43,10 @@ ul{margin:4px 0 0 18px;padding:0}
 </head>
 <body>
 <main>
-  <h1>🚗 ClickMyCar <span class="ver">v02</span></h1>
+  <h1>🚗 ClickMyCar <span class="ver">v03</span></h1>
   <form id="f"><input class="plate" id="reg" placeholder="AB12 CDE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Check</button></form>
   <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
-  <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a>.</p>
+  <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a> or a <a id="demo2">classic car demo</a>.</p>
   <div id="out"></div>
 </main>
 <script src="tax.js"></script>
@@ -67,19 +67,26 @@ const DEMO = {reg:'DEMO',
     {completedDate:'2025-02-08',testResult:'FAILED',odometerValue:52110,odometerUnit:'MI',odometerResultType:'READ',motTestNumber:'2345 6789 0123',defects:[{type:'MAJOR',text:'Nearside front tyre has a cut in excess of the requirements',dangerous:false},{type:'MINOR',text:'Exhaust has minor leak of gas',dangerous:false}]},
     {completedDate:'2025-02-09',testResult:'PASSED',expiryDate:'2026-02-14',odometerValue:52120,odometerUnit:'MI',odometerResultType:'READ',motTestNumber:'3456 7890 1234',defects:[]}]}}};
 
+// Classic car sample (built 1979) to show the historic vehicle tax class
+const DEMO2 = {reg:'DEMO2',
+  dvla:{ok:true,data:{registrationNumber:'DEMO2',taxStatus:'Taxed',taxDueDate:'2027-04-01',motStatus:'No details held by DVLA',make:'AUSTIN',colour:'RED',fuelType:'PETROL',engineCapacity:998,yearOfManufacture:1979,monthOfFirstRegistration:'1979-06',dateOfLastV5CIssued:'2019-03-11',wheelplan:'2 AXLE RIGID BODY',revenueWeight:0,markedForExport:false}},
+  mot:{ok:true,data:{registration:'DEMO2',make:'AUSTIN',model:'MINI',firstUsedDate:'1979-06-02',fuelType:'Petrol',primaryColour:'Red',hasOutstandingRecall:'No',motTests:[]}}};
+
 function rows(obj, src){
   return Object.entries(obj).filter(([k,v])=>v!==null&&v!==undefined&&typeof v!=='object')
-    .map(([k,v])=>`<tr><th>${label(k)}</th><td>${esc(fmt(v))}</td><td class="src">${src}</td></tr>`).join('');
+    .map(([k,v])=>`<tr><th>${label(k)}</th><td>${esc(fmt(v))}</td></tr>`).join('');
 }
 
 function render(d, opts = {}){
   let h = '';
   const dv = d.dvla.ok ? d.dvla.data : null, mot = d.mot.ok ? d.mot.data : null;
   const tx = dv ? roadTax(dv, opts) : null;
-  if (d.reg==='DEMO') h += `<div class="badges"><span class="pill demo">Demo data, not a real vehicle</span></div>`;
+  if (/^DEMO2?$/.test(d.reg)) h += `<div class="badges"><span class="pill demo">Demo data, not a real vehicle</span></div>`;
 
   if (dv) h += `<div class="badges">
     <span class="pill ${cls(dv.taxStatus)}">Tax: ${esc(dv.taxStatus||'?')}${dv.taxDueDate?' (due '+fmt(dv.taxDueDate)+')':''}</span>
+    ${tx&&tx.historic&&/eligible|check/.test(tx.historic.status)?`<span class="pill ok">Historic vehicle</span>`:''}
+    ${tx&&tx.imported?`<span class="pill info">Imported</span>`:''}
     ${tx&&tx.headline?`<span class="pill info">Road tax cost: ${esc(tx.headline)}</span>`:''}
     <span class="pill ${cls(dv.motStatus)}">MOT: ${esc(dv.motStatus||'?')}${dv.motExpiryDate?' (expires '+fmt(dv.motExpiryDate)+')':''}</span>
     ${mot&&mot.hasOutstandingRecall&&/yes|unknown/i.test(mot.hasOutstandingRecall)?`<span class="pill bad">Outstanding recall: ${esc(mot.hasOutstandingRecall)}</span>`:''}</div>`;
@@ -91,7 +98,7 @@ function render(d, opts = {}){
   if (mot) {
     const { motTests, ...rest } = mot;
     body += rows(rest,'DVSA MOT');
-    if (motTests && motTests.length) body += `<tr><th>MOT tests on record</th><td>${motTests.length}</td><td class="src">DVSA MOT</td></tr>`;
+    if (motTests && motTests.length) body += `<tr><th>MOT tests on record</th><td>${motTests.length}</td></tr>`;
   }
   if (body) h += `<div class="card"><h2>Vehicle details</h2><table>${body}</table></div>`;
   if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(errText(d.dvla.error))}</div>`;
@@ -123,6 +130,7 @@ async function go(reg){
   if (!reg) return;
   lastReg = reg;
   if (reg==='DEMO') return render(DEMO, {motorhome: $('#mh').checked});
+  if (reg==='DEMO2') return render(DEMO2, {motorhome: $('#mh').checked});
   if (location.protocol==='file:') {
     $('#out').innerHTML = '<div class="card err">Real lookups need the server running. Double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac), or run <code>node server.js</code>. Until then, <b>DEMO</b> works.</div>';
     return;
@@ -139,6 +147,7 @@ async function go(reg){
 $('#f').addEventListener('submit', e => { e.preventDefault(); go($('#reg').value); });
 $('#mh').addEventListener('change', () => { if (lastReg) go(lastReg); });
 $('#demo').addEventListener('click', () => { $('#reg').value='DEMO'; go('DEMO'); });
+$('#demo2').addEventListener('click', () => { $('#reg').value='DEMO2'; go('DEMO2'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

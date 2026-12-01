@@ -1,5 +1,5 @@
-// ClickMyCar v01: road tax (VED) calculator.
-// Rates from the GOV.UK vehicle tax rate tables (checked 30 Nov 2026):
+// ClickMyCar v03: road tax (VED) calculator, including the historic vehicle tax class.
+// Rates from the GOV.UK vehicle tax rate tables (checked 1 Dec 2026):
 //   cars from 1 Apr 2017, cars 1 Mar 2001 - 31 Mar 2017, cars and vans before 1 Mar 2001,
 //   motorhomes, light goods vehicles, motorcycles and tricycles.
 // >>> Update the numbers below every April when the rates change. <<<
@@ -8,7 +8,7 @@
 // (null = not available).
 
 const TAX = {
-  asOf: '30 Nov 2026',
+  asOf: '1 Dec 2026',
   source: 'https://www.gov.uk/vehicle-tax-rate-tables',
 
   // Cars first registered on or after 1 April 2017
@@ -63,17 +63,39 @@ const TAX = {
 
 const gbp = n => '£' + (Number.isInteger(n) ? n.toLocaleString('en-GB') : n.toFixed(2));
 
+// The five payment options exactly as GOV.UK lists them. 'Not available' where GOV.UK says N/A.
+// Monthly Direct Debit: GOV.UK gives the 12-instalment total. Splitting it in pennies doesn't always
+// come out even (e.g. £36.75 / 12 = £3.0625), so the monthly figure is shown as "about".
 function rateRows(r) {
-  const rows = [['12 months, single payment', gbp(r[0]), r[1] !== r[0] ? 'Direct Debit ' + gbp(r[1]) : '']];
-  rows.push(['12 months, monthly Direct Debit', gbp(r[2]) + ' total', '12 × ' + gbp(+(r[2] / 12).toFixed(2))]);
-  if (r[3] != null) rows.push(['6 months, single payment', gbp(r[3]), '']);
-  if (r[4] != null) rows.push(['6 months, Direct Debit', gbp(r[4]), '']);
-  return rows;
+  const na = 'Not available';
+  const month = r[2] / 12;
+  const even = Math.round(month * 100) === month * 100;
+  return [
+    ['12 months, single payment', gbp(r[0]), ''],
+    ['12 months, single payment by Direct Debit', gbp(r[1]), ''],
+    ['12 months, monthly Direct Debit', gbp(r[2]) + ' total', (even ? '12 × ' : '12 payments of about ') + gbp(+month.toFixed(2))],
+    ['6 months, single payment', r[3] != null ? gbp(r[3]) : na, ''],
+    ['6 months, single payment by Direct Debit', r[4] != null ? gbp(r[4]) : na, '']
+  ];
 }
+
+// DVLA dates come as 'YYYY-MM' (current API) or as separate year + month numbers (API v1.2 spec). Returns 'YYYY-MM' or null.
+function ym(m, y) {
+  if (typeof m === 'string' && /^\d{4}-\d{2}/.test(m)) return m.slice(0, 7);
+  if (y && m) return y + '-' + String(m).padStart(2, '0');
+  return null;
+}
+// First registration anywhere in the world. For an import this is the date abroad, which is what sets the tax rules.
+const regAnywhere = dv => ym(dv.monthOfFirstRegistration, dv.yearOfFirstRegistration);
+// First registration with DVLA. DVLA only sends this when it differs, i.e. for imported vehicles.
+const regDvla = dv => ym(dv.monthOfFirstDvlaRegistration || dv.monthOfFirstRegistrationWithDVLA, dv.yearOfFirstRegistrationWithDVLA);
+const isImport = dv => { const a = regAnywhere(dv), d = regDvla(dv); return !!(a && d && d > a); };
+const monthName = s => { const [y, m] = s.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
 
 // 'YYYY-MM' of first registration, or null if it can't be told reliably
 function firstReg(dv) {
-  if (dv.monthOfFirstRegistration) return dv.monthOfFirstRegistration;
+  const r = regAnywhere(dv);
+  if (r) return r;
   const y = dv.yearOfManufacture;
   if (!y || y === 2017 || y === 2001) return null; // years that straddle a rate change
   return y + '-06';
@@ -92,7 +114,7 @@ function classify(dv, opts) {
 
 // dv = DVLA vehicle object. opts = { motorhome: true } to force motorhome rates.
 // Returns { kind, basis, rows:[[label, cost, note]], notes:[text], headline } (headline = short text for the header badge)
-function roadTax(dv, opts = {}) {
+function baseTax(dv, opts = {}) {
   if (!dv) return null;
   const out = { kind: '', basis: '', rows: [], notes: [], headline: null };
   const fuel = String(dv.fuelType || '').toUpperCase();
@@ -143,7 +165,9 @@ function roadTax(dv, opts = {}) {
     return out;
   }
 
-  // Cars and vans depend on when they were first registered
+  // Cars and vans depend on when they were first registered (anywhere in the world, for imports)
+  const imported = isImport(dv);
+  if (imported) out.notes.push('Imported vehicle: first registered abroad in ' + monthName(f) + ' and with DVLA in ' + monthName(regDvla(dv)) + '. DVLA uses the first registration date abroad to decide which tax rules apply, not the date it was registered in the UK.');
   if (!f) {
     out.notes.push('Could not tell the first registration date, so the road tax cost cannot be worked out.');
     return out;
@@ -163,6 +187,14 @@ function roadTax(dv, opts = {}) {
   }
 
   // ----- Cars -----
+  // No CO2 figure (e.g. many Japanese and other non-EU imports): DVLA taxes the car as private/light goods (PLG) by engine size
+  if (f >= '2001-03' && !electric && dv.co2Emissions == null) {
+    if (cc == null) return needCc();
+    set('Private/light goods (no CO2 figure held) · ' + cc + 'cc', cc <= 1549 ? T.engine.upTo1549 : T.engine.over1549);
+    out.notes.push('DVLA holds no CO2 figure for this car' + (imported ? ' (common for imports without UK or EU emissions approval, such as Japanese-market cars)' : '') + ', so it is taxed in the private/light goods class by engine size. If the V5C shows a CO2 figure, the CO2 band applies instead.');
+    return out;
+  }
+
   if (f >= '2017-04') {
     const c = T.cars2017;
     out.basis = 'Car registered on or after 1 April 2017' + (dv.co2Emissions != null ? ' · ' + dv.co2Emissions + ' g/km' : '');
@@ -178,7 +210,7 @@ function roadTax(dv, opts = {}) {
     const now = new Date();
     const ageMonths = (now.getFullYear() - fy) * 12 + (now.getMonth() + 1 - fm);
     const co2 = electric ? 0 : dv.co2Emissions;
-    if (ageMonths < 12 && co2 != null) {
+    if (ageMonths < 12 && co2 != null && !imported) {
       const band = c.firstYear.find(b => co2 <= b[0]);
       const otherDiesel = /DIESEL/.test(fuel) && String(dv.realDrivingEmissions) !== '2';
       const v = otherDiesel ? band[2] : band[1];
@@ -186,26 +218,88 @@ function roadTax(dv, opts = {}) {
       out.headline = gbp(v) + ' (first year)';
     }
     const x = c.expensive;
+    // DVLA's artEndDate = 'additional rate of tax applicable until'. If it is in the future, the supplement applies.
+    const art = dv.artEndDate && new Date(dv.artEndDate) > now ? dv.artEndDate : null;
+    if (imported && ageMonths < 12) out.notes.push('As an import first registered abroad under a year ago, the first UK tax payment may be charged at the first-year CO2 rate. Check with DVLA when registering it.');
+    if (art && !(electric && f < '2025-04')) {
+      out.rows = rateRows(x);
+      out.headline = gbp(x[0]) + ' a year';
+      out.basis += ' · expensive car supplement';
+      out.notes.push('DVLA records the expensive car supplement on this vehicle until ' + new Date(art).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + ', after which it drops to ' + gbp(c.standard[0]) + ' a year.');
+      return out;
+    }
+    if (dv.artEndDate) return out;  // supplement period already over
     out.notes.push('If the list price was over £40,000 (£50,000 for electric) an extra supplement applies for 5 years from the second tax payment, making it ' + gbp(x[0]) + ' for 12 months (' + gbp(x[2]) + ' by monthly Direct Debit). List price is not in the DVLA data, so it is not included above.');
     return out;
   }
 
   if (f >= '2001-03') {
     const co2 = electric ? 0 : dv.co2Emissions;
-    if (co2 == null) {
-      out.basis = 'Car registered 1 March 2001 to 31 March 2017';
-      out.notes.push('The DVLA data has no CO2 figure for this car, so its tax band cannot be worked out. The figure is on the V5C.');
-      return out;
-    }
     let band = T.cars2001.find(b => co2 <= b[2]);
     // Cars registered before 23 March 2006 with over 225 g/km are in Band K
     if (co2 > 225 && f < '2006-03') band = T.cars2001.find(b => b[0] === 'K');
     if (co2 > 225 && f === '2006-03') out.notes.push('Cars registered before 23 March 2006 with over 225 g/km are in Band K (' + gbp(445) + '). This one was registered in March 2006, so check the exact date on the V5C.');
     set('Car registered 1 March 2001 to 31 March 2017 · Band ' + band[0] + ' (' + band[1] + ')', band[3]);
+    if (imported) out.notes.push('First registered before 1 April 2017, so it stays on the older CO2 band rules with no expensive car supplement, even though it came to the UK later.');
     return out;
   }
 
   if (cc == null) return needCc();
   set('Car registered before 1 March 2001 · ' + cc + 'cc', cc <= 1549 ? T.engine.upTo1549 : T.engine.over1549);
+  return out;
+}
+
+// ----- Historic (classic) vehicles -----
+// GOV.UK (https://www.gov.uk/historic-vehicles, leaflet INF34):
+//  * Vehicle tax: from 1 April each year, vehicles built before 1 January 40 years earlier can go in the
+//    'historic vehicle' tax class (£0). From 1 April 2026 that means built before 1 January 1986.
+//    If the build date isn't known, first registered before 8 January of that year counts.
+//  * Not for vehicles used for hire or reward, or commercially for a trade or business.
+//  * It is not automatic: apply at a Post Office, and tax (at £0) and insure it every year.
+//  * MOT: not needed if built or first registered more than 40 years ago and not substantially changed.
+function historic(dv, now = new Date()) {
+  const y = now.getFullYear();
+  const taxYear = now >= new Date(y, 3, 1) ? y : y - 1;   // the 1 April the current rule started
+  const cutoff = taxYear - 40;                            // built before 1 January of this year qualifies
+  const yom = Number(dv.yearOfManufacture) || null;
+  const reg = regAnywhere(dv);                            // 'YYYY-MM', first registration anywhere
+  const regYear = reg ? Number(reg.slice(0, 4)) : null;
+  const h = { cutoff, taxYear, status: 'no', motExempt: false };
+
+  if (yom) {
+    if (yom < cutoff) h.status = 'eligible';
+    else if (yom === cutoff) h.status = 'soon';
+  } else if (regYear) {
+    if (regYear < cutoff) h.status = 'eligible';
+    else if (reg === cutoff + '-01') h.status = 'check';  // qualifies only if registered 1-7 January
+    else if (regYear === cutoff) h.status = 'soon';
+  }
+
+  // MOT: more than 40 years since it was built or first registered (rolling, day by day)
+  const fortyAgo = new Date(y - 40, now.getMonth(), now.getDate());
+  if (reg) { const [ry, rm] = reg.split('-').map(Number); if (new Date(ry, rm, 1) <= fortyAgo) h.motExempt = true; }
+  if (yom && new Date(yom + 1, 0, 1) <= fortyAgo) h.motExempt = true;
+  return h;
+}
+
+function roadTax(dv, opts = {}) {
+  const out = baseTax(dv, opts);
+  if (!out) return out;
+  out.imported = isImport(dv);
+  const h = out.historic = historic(dv);
+  const how = 'It is not automatic: apply at a Post Office that deals with vehicle tax, with the V5C, a valid MOT (if needed) and insurance. You still have to tax it (at £0) and insure it every year.';
+  const notFor = 'The historic class is not for vehicles used for hire or reward, or commercially for a trade or business.';
+  if (h.status === 'eligible' || h.status === 'check') {
+    const normal = out.rows.length ? 'normal rates if it is not in the historic class' : '';
+    out.rows.forEach(r => { if (!r[2] && r[1] !== 'Not available') r[2] = normal; });
+    out.rows.unshift(['Historic vehicle tax class', '£0', h.status === 'check' ? 'only if first registered 1 to 7 January ' + h.cutoff : 'built before 1 January ' + h.cutoff]);
+    out.headline = h.status === 'check' ? '£0 if historic (check V5C)' : '£0 a year (historic)';
+    out.basis = 'Historic vehicle · ' + (out.basis || '');
+    out.notes.unshift(notFor, how);
+    if (h.status === 'check') out.notes.unshift('This vehicle was first registered in January ' + h.cutoff + ' and the DVLA data has no build year. It qualifies only if the V5C shows it was registered between 1 and 7 January.');
+  } else if (h.status === 'soon') {
+    out.notes.unshift('This vehicle should qualify for the historic vehicle tax class (£0) from 1 April ' + (h.taxYear + 1) + ', when it is 40 years old. ' + notFor);
+  }
+  if (h.motExempt) out.notes.push('MOT: vehicles built or first registered more than 40 years ago do not need an MOT, unless they have been substantially changed (for example a new chassis, body, axles or engine that changes how it works). It must still be kept roadworthy.');
   return out;
 }

@@ -1,4 +1,4 @@
-# ClickMyCar v01
+# ClickMyCar v03
 
 ## Quickest test (30 seconds, no keys needed)
 Open `public/index.html` in your browser, type **DEMO** and press Check. That shows the full layout with sample data.
@@ -35,6 +35,9 @@ Updating later: change files in GitHub and Render redeploys by itself.
 
 ## Protecting your API quota
 `server.js` limits each visitor to 20 lookups per 10 minutes and remembers each reg for 10 minutes, so repeat checks cost no API calls. Change the limit with the `RATE_LIMIT` setting (0 turns it off).
+
+## If a lookup fails on the live site
+Visitors only see a short message. The full reason is in the Render **Logs** tab: look for lines starting `[DVLA lookup failed]` or `[MOT lookup failed]`, and for a `SETUP PROBLEMS` block at the top, which names any setting that is missing or pasted into the wrong box (it never prints the values). To see full details on the page while you fix something, add the setting `DEBUG_ERRORS` = `1`, and remove it afterwards.
 
 ## Road tax rates
 All rates are in `public/tax.js`. Update the numbers there every April (source: https://www.gov.uk/vehicle-tax-rate-tables).
