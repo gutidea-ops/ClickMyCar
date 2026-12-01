@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>ClickMyCar v01</title>
+<title>ClickMyCar v02</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
@@ -43,7 +43,7 @@ ul{margin:4px 0 0 18px;padding:0}
 </head>
 <body>
 <main>
-  <h1>🚗 ClickMyCar <span class="ver">v01</span></h1>
+  <h1>🚗 ClickMyCar <span class="ver">v02</span></h1>
   <form id="f"><input class="plate" id="reg" placeholder="AB12 CDE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Check</button></form>
   <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
   <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a>.</p>
@@ -56,6 +56,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const label = k => k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
 const isDate = v => typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v);
 const fmt = v => v===true?'Yes':v===false?'No':isDate(v)?new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):v;
+const errText = e => typeof e === 'string' ? e : JSON.stringify(e);
 const cls = v => /^(valid|taxed|passed)$/i.test(v)?'ok':/^(not valid|untaxed|sorn|failed)$/i.test(v)?'bad':'warn';
 
 // Sample data so the page can be tested with no server and no keys
@@ -93,8 +94,8 @@ function render(d, opts = {}){
     if (motTests && motTests.length) body += `<tr><th>MOT tests on record</th><td>${motTests.length}</td><td class="src">DVSA MOT</td></tr>`;
   }
   if (body) h += `<div class="card"><h2>Vehicle details</h2><table>${body}</table></div>`;
-  if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(JSON.stringify(d.dvla.error))}</div>`;
-  if (!d.mot.ok) h += `<div class="card err">MOT lookup failed: ${esc(JSON.stringify(d.mot.error))}</div>`;
+  if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(errText(d.dvla.error))}</div>`;
+  if (!d.mot.ok) h += `<div class="card err">MOT lookup failed: ${esc(errText(d.mot.error))}</div>`;
 
   const tests = mot?.motTests || [];
   if (tests.length) {

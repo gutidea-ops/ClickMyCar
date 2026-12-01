@@ -13,6 +13,32 @@ const phoneLinks = () => Object.values(os.networkInterfaces()).flat()
   .filter(i => i && (i.family === 'IPv4' || i.family === 4) && !i.internal)
   .map(i => 'http://' + i.address + ':' + PORT);
 
+// --- Visitors see short messages only. The full reason goes to the server log (Render > Logs). ---
+// Set DEBUG_ERRORS=1 to show full details in the page while you are fixing a setup problem.
+const DEBUG = E.DEBUG_ERRORS === '1';
+const safe = (name, r) => {
+  if (r.ok) return r;
+  console.error('[' + name + ' lookup failed]', r.status || '', JSON.stringify(r.error));
+  if (DEBUG) return r;
+  const msg = r.status === 404 ? 'No record found for this registration.'
+    : r.status === 400 ? 'That registration number looks invalid.'
+    : r.status === 429 ? 'Too many requests right now. Please try again shortly.'
+    : 'This lookup is unavailable right now. Please try again later.';
+  return { ok: false, status: r.status, error: msg };
+};
+
+// --- Check the settings at start-up (never prints the values themselves) ---
+(() => {
+  const problems = [];
+  ['MOT_CLIENT_ID', 'MOT_CLIENT_SECRET', 'MOT_API_KEY', 'MOT_TOKEN_URL', 'DVLA_API_KEY']
+    .forEach(k => { if (!E[k]) problems.push(k + ' is missing'); });
+  if (E.MOT_TOKEN_URL && !/^https:\/\//.test(E.MOT_TOKEN_URL))
+    problems.push('MOT_TOKEN_URL is not a web address. It should start with https://login.microsoftonline.com/ (copy the "Token URL" from the DVSA email)');
+  if (E.MOT_CLIENT_ID && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(E.MOT_CLIENT_ID))
+    problems.push('MOT_CLIENT_ID does not look like a client ID (it should look like xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)');
+  if (problems.length) console.warn('\n  SETUP PROBLEMS:\n   - ' + problems.join('\n   - ') + '\n');
+})();
+
 // --- Protect your API quota ---
 // Each visitor (by IP) gets RATE_LIMIT lookups per 10 minutes (default 20). Set RATE_LIMIT=0 to switch off.
 const LIMIT = E.RATE_LIMIT === undefined ? 20 : Number(E.RATE_LIMIT), WINDOW = 10 * 60 * 1000;
@@ -50,7 +76,7 @@ http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ error: 'Too many lookups from your connection. Please wait a few minutes and try again.' }));
     }
     const [dvla, mot] = await Promise.all([lookupDvla(reg), lookupMot(reg)]);
-    const body = JSON.stringify({ reg, dvla, mot });
+    const body = JSON.stringify({ reg, dvla: safe('DVLA', dvla), mot: safe('MOT', mot) });
     if (dvla.ok || mot.ok) cache.set(reg, { at: Date.now(), body }); // don't cache total failures
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(body);
@@ -64,7 +90,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, () => {
   const link = 'http://localhost:' + PORT;
   const phone = phoneLinks();
-  console.log('\n  ClickMyCar v01 is running at ' + link +
+  console.log('\n  ClickMyCar v02 is running at ' + link +
     (phone.length ? '\n  On your phone (same Wi-Fi): ' + phone.join('   or   ') : '') +
     '\n  (type DEMO as the reg to see sample data)\n  Press Ctrl+C to stop.\n');
   if (!process.env.NO_OPEN) {
