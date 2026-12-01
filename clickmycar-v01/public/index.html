@@ -121,7 +121,6 @@ function render(d, opts = {}){
         <td data-label="Issues">${df.length?`<details><summary>${df.length}</summary><ul>${df.map(x=>`<li><b>${esc(x.type)}</b>: ${esc(x.text)}</li>`).join('')}</ul></details>`:'–'}</td></tr>`}).join('')}</table></div>`;
   }
 
-  h += `<details class="card"><summary>Raw API responses</summary><pre>${esc(JSON.stringify({dvla:d.dvla,mot:d.mot},null,2))}</pre></details>`;
   $('#out').innerHTML = h;
 }
 
