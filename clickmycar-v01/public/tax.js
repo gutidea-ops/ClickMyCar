@@ -293,11 +293,10 @@ function roadTax(dv, opts = {}) {
   const how = 'It is not automatic: apply at a Post Office that deals with vehicle tax, with the V5C, a valid MOT (if needed) and insurance. You still have to tax it (at £0) and insure it every year.';
   const notFor = 'The historic class is not for vehicles used for hire or reward, or commercially for a trade or business.';
   if (h.status === 'eligible' || h.status === 'check') {
-    const normal = out.rows.length ? 'normal rates if it is not in the historic class' : '';
-    out.rows.forEach(r => { if (!r[2] && r[1] !== 'Not available') r[2] = normal; });
-    out.rows.unshift(['Historic vehicle tax class', '£0', h.status === 'check' ? 'only if first registered 1 to 7 January ' + h.cutoff : 'built before 1 January ' + h.cutoff]);
+    // Only the historic tax class is shown; the normal rates are left out.
+    out.rows = [['Historic vehicle tax class', '£0', h.status === 'check' ? 'only if first registered 1 to 7 January ' + h.cutoff : 'built before 1 January ' + h.cutoff]];
     out.headline = h.status === 'check' ? '£0 if historic (check V5C)' : '£0 a year (historic)';
-    out.basis = 'Historic vehicle · ' + (out.basis || '');
+    out.basis = 'Historic vehicle';
     out.notes.unshift(notFor, how);
     if (h.status === 'check') out.notes.unshift('This vehicle was first registered in January ' + h.cutoff + ' and the DVLA data has no build year. It qualifies only if the V5C shows it was registered between 1 and 7 January.');
   } else if (h.status === 'soon') {
