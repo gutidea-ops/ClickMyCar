@@ -188,10 +188,13 @@ function baseTax(dv, opts = {}) {
 
   // ----- Cars -----
   // No CO2 figure (e.g. many Japanese and other non-EU imports): DVLA taxes the car as private/light goods (PLG) by engine size
-  if (f >= '2001-03' && !electric && dv.co2Emissions == null) {
+  // DVLA sends co2Emissions: 0 (or nothing) when it holds no CO2 figure. Only a zero-emission vehicle really has 0 g/km,
+  // so 0 on a petrol, diesel or hybrid car means "no figure held" (common on imports such as Japanese-market cars).
+  const noCo2 = !electric && (dv.co2Emissions == null || Number(dv.co2Emissions) === 0);
+  if (f >= '2001-03' && noCo2) {
     if (cc == null) return needCc();
     set('Private/light goods (no CO2 figure held) · ' + cc + 'cc', cc <= 1549 ? T.engine.upTo1549 : T.engine.over1549);
-    out.notes.push('DVLA holds no CO2 figure for this car' + (imported ? ' (common for imports without UK or EU emissions approval, such as Japanese-market cars)' : '') + ', so it is taxed in the private/light goods class by engine size. If the V5C shows a CO2 figure, the CO2 band applies instead.');
+    out.notes.push('DVLA holds no CO2 figure for this car' + (dv.co2Emissions === 0 ? ' (it shows 0 g/km, which only a zero-emission car can have)' : '') + (imported ? ' (common for imports without UK or EU emissions approval, such as Japanese-market cars)' : '') + ', so it is taxed in the private/light goods class by engine size. If the V5C shows a CO2 figure, the CO2 band applies instead.');
     return out;
   }
 
