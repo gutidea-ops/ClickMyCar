@@ -76,6 +76,12 @@ const DEMO2 = {reg:'DEMO2',
 
 function render(d, opts = {}){
   let h = '';
+  // Both lookups say the reg doesn't exist (404) or is malformed (400): one plain message instead of two errors
+  const nf = r => !r.ok && (r.status === 404 || r.status === 400);
+  if (nf(d.dvla) && nf(d.mot)) {
+    $('#out').innerHTML = `<div class="card err">No records found for ${esc(d.reg)}. This registration number looks invalid. Please check it and try again.</div>`;
+    return;
+  }
   const dv = d.dvla.ok ? d.dvla.data : null, mot = d.mot.ok ? d.mot.data : null;
   const tx = dv ? roadTax(dv, opts) : null;
   if (/^DEMO2?$/.test(d.reg)) h += `<div class="badges"><span class="pill demo">Demo data, not a real vehicle</span></div>`;
