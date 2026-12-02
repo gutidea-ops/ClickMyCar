@@ -51,7 +51,7 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 <body>
 <main>
   <h1><span class="cars" aria-hidden="true">🔎🚗</span> Find a car</h1>
-  <p class="lead">Enter what you're looking for and see the top 3 matching ads, plus the same search on other car sites. <a href="/">Back to the reg check</a></p>
+  <p class="lead">Enter what you're looking for and see the top 3 dealer ads and top 3 eBay ads, plus the same search on other car sites. <a href="/">Back to the reg check</a></p>
 
   <form id="f" class="card" autocomplete="off">
     <div class="grid">
@@ -84,8 +84,10 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 
   <section id="results" hidden>
     <p id="summary"></p>
+    <h2 class="sec">Top 3 dealer ads</h2>
+    <div id="dealerAds"></div>
     <h2 class="sec">Top 3 ads on eBay</h2>
-    <div id="ads"></div>
+    <div id="ebayAds"></div>
     <h2 class="sec">Also search on</h2>
     <div class="sites" id="sites"></div>
     <p class="note">These sites don't share their ads with other apps, so ClickMyCar opens each one with your search filled in. Each card shows which filters it applied; set the rest on the site.</p>
@@ -156,26 +158,32 @@ function describe(c){
 }
 
 const gbp = n => n == null ? 'Price n/a' : '£' + Number(n).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+const mi = n => Number(n).toLocaleString('en-GB') + ' miles';
+function adCards(src, label, emptyMsg){
+  if (!src.ok) return `<div class="msg">${esc(src.error || 'Unavailable right now.')}</div>`;
+  if (!src.items || !src.items.length) return `<div class="msg">${esc(emptyMsg)}</div>`;
+  return `<div class="ads">${src.items.map((a, i) => `<a class="ad" href="${esc(a.url)}" target="_blank" rel="noopener">
+      <div class="ph"${a.image ? ` style="background-image:url('${esc(a.image)}')"` : ''}></div>
+      <div class="bd"><span class="rank">#${i + 1}</span><span class="pr">${gbp(a.price)}${a.auction ? ' <span class="mt">current bid</span>' : ''}</span>
+      <span class="ti">${esc(a.title)}</span>
+      ${a.miles != null ? `<span class="mt">${mi(a.miles)}</span>` : ''}
+      ${a.location ? `<span class="mt">${esc(a.location)}</span>` : ''}
+      <span class="go">View ad ${esc(label)} ↗</span></div></a>`).join('')}</div>`
+    + (src.more ? `<p class="more"><a href="${esc(src.more)}" target="_blank" rel="noopener">See all ${src.total ? Number(src.total).toLocaleString('en-GB') + ' ' : ''}results on eBay ↗</a></p>`
+      : src.total ? `<p class="more">${Number(src.total).toLocaleString('en-GB')} matching dealer cars in total.</p>` : '');
+}
 async function loadAds(c){
-  const box = $('#ads');
-  box.innerHTML = '<div class="msg">Finding the top 3 ads…</div>';
+  const D = $('#dealerAds'), B = $('#ebayAds');
+  D.innerHTML = B.innerHTML = '<div class="msg">Finding the top 3 ads…</div>';
   const p = new URLSearchParams();
-  ['make', 'model', 'yFrom', 'yTo', 'pMin', 'pMax', 'sort'].forEach(k => { if (c[k]) p.set(k, c[k]); });
+  ['make', 'model', 'yFrom', 'yTo', 'pMin', 'pMax', 'miles', 'pc', 'sort'].forEach(k => { if (c[k]) p.set(k, c[k]); });
   try {
     const r = await fetch('/api/find?' + p);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { box.innerHTML = `<div class="msg">${esc(j.error || 'The car search is unavailable right now.')}</div>`; return; }
-    if (!j.items || !j.items.length) {
-      box.innerHTML = `<div class="msg">No matching ads on eBay right now. Try a wider price or year range.</div>`; return;
-    }
-    box.innerHTML = `<div class="ads">${j.items.map((a, i) => `<a class="ad" href="${esc(a.url)}" target="_blank" rel="noopener">
-        <div class="ph"${a.image ? ` style="background-image:url('${esc(a.image)}')"` : ''}></div>
-        <div class="bd"><span class="rank">#${i + 1}</span><span class="pr">${gbp(a.price)}${a.auction ? ' <span class="mt">current bid</span>' : ''}</span>
-        <span class="ti">${esc(a.title)}</span>
-        ${a.location ? `<span class="mt">${esc(a.location)}</span>` : ''}
-        <span class="go">View ad on eBay ↗</span></div></a>`).join('')}</div>
-      <p class="more"><a href="${esc(j.more)}" target="_blank" rel="noopener">See all ${j.total ? Number(j.total).toLocaleString('en-GB') + ' ' : ''}results on eBay ↗</a></p>`;
-  } catch { box.innerHTML = '<div class="msg">Could not reach ClickMyCar. Check your connection and try again.</div>'; }
+    if (!r.ok) { D.innerHTML = B.innerHTML = `<div class="msg">${esc(j.error || 'The car search is unavailable right now.')}</div>`; return; }
+    D.innerHTML = adCards(j.dealers || {}, 'on dealer site', 'No matching dealer cars right now. Try a wider price, year or mileage range.');
+    B.innerHTML = adCards(j.ebay || {}, 'on eBay', 'No matching ads on eBay right now. Try a wider price or year range.');
+  } catch { D.innerHTML = B.innerHTML = '<div class="msg">Could not reach ClickMyCar. Check your connection and try again.</div>'; }
 }
 
 function show(c){

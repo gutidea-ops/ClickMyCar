@@ -29,3 +29,5 @@ services:
         sync: false
       - key: EBAY_CLIENT_SECRET
         sync: false
+      - key: MARKETCHECK_API_KEY
+        sync: false

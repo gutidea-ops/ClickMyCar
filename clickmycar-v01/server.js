@@ -1,6 +1,6 @@
 // Zero-dependency server (Node 18+). API keys stay here, never in the browser.
 const http = require('http'), fs = require('fs'), path = require('path'), { exec } = require('child_process');
-const { E, lookupDvla, lookupMot, searchEbayCars } = require('./lib');
+const { E, lookupDvla, lookupMot, searchEbayCars, searchDealerCars } = require('./lib');
 const PORT = E.PORT || 3000;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -85,20 +85,24 @@ http.createServer(async (req, res) => {
     const g = k => String(url.searchParams.get(k) || '').trim().slice(0, 40);
     const num = k => /^\d{1,7}$/.test(g(k)) ? g(k) : '';
     const c = { make: g('make'), model: g('model').replace(/[^\w .\-\/+]/g, ''), yFrom: num('yFrom'), yTo: num('yTo'), pMin: num('pMin'), pMax: num('pMax'),
+      miles: num('miles'), pc: /^[A-Za-z0-9 ]{2,8}$/.test(g('pc')) ? g('pc').toUpperCase() : '',
       sort: ['best', 'price', 'newest'].includes(g('sort')) ? g('sort') : 'best' };
     const key = 'find:' + JSON.stringify(c);
     const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < WINDOW) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(hit.body); }
     if (limited(clientIp(req))) return send(429, { error: 'Too many searches from your connection. Please wait a few minutes and try again.' });
-    const r = await searchEbayCars(c, 3);
-    if (!r.ok) {
-      if (r.error === 'not_configured') return send(503, { error: 'Car search isn\'t switched on yet (eBay keys not set).' });
-      console.error('[eBay search failed]', r.status || '', JSON.stringify(r.error));
-      return send(502, { error: DEBUG ? r.error : 'The car search is unavailable right now. Please try again later.' });
-    }
-    const body = JSON.stringify(r);
-    cache.set(key, { at: Date.now(), body });
+    // Each source succeeds or fails on its own; visitors only see short messages
+    const tidy = (name, r) => {
+      if (r.ok) return r;
+      if (r.error === 'not_configured') return { ok: false, off: true, error: name + ' ads aren\'t switched on yet.' };
+      console.error('[' + name + ' search failed]', r.status || '', JSON.stringify(r.error));
+      return { ok: false, error: DEBUG ? r.error : name + ' ads are unavailable right now. Please try again later.' };
+    };
+    const [dealers, ebay] = await Promise.all([searchDealerCars(c, 3), searchEbayCars(c, 3)]);
+    const out = { dealers: tidy('Dealer', dealers), ebay: tidy('eBay', ebay) };
+    const body = JSON.stringify(out);
+    if (out.dealers.ok || out.ebay.ok) cache.set(key, { at: Date.now(), body });
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(body);
   }

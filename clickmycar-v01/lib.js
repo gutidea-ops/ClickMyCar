@@ -106,4 +106,36 @@ async function searchEbayCars(c, want = 3) {
   } catch (e) { return { ok: false, error: e.message }; }
 }
 
-module.exports = { E, lookupDvla, lookupMot, searchEbayCars };
+// ---- MarketCheck UK: licensed dealer stock (the kind on Autotrader / Cazoo). Needs MARKETCHECK_API_KEY ----
+// c = { make, model, yFrom, yTo, pMin, pMax, miles, pc, sort }
+async function searchDealerCars(c, want = 3) {
+  if (!E.MARKETCHECK_API_KEY) return { ok: false, status: 503, error: 'not_configured' };
+  const p = new URLSearchParams({ api_key: E.MARKETCHECK_API_KEY, rows: String(want) });
+  if (c.make) p.set('make', c.make);
+  if (c.model) p.set('model', c.model);
+  if (c.yFrom || c.yTo) p.set('year_range', (c.yFrom || '1950') + '-' + (c.yTo || new Date().getFullYear() + 1));
+  if (c.pMin || c.pMax) p.set('price_range', (c.pMin || '0') + '-' + (c.pMax || '10000000'));
+  if (c.miles) p.set('miles_range', '0-' + c.miles);
+  if (c.pc) { p.set('postal_code', c.pc); p.set('radius', '100'); }
+  if (c.sort === 'price') { p.set('sort_by', 'price'); p.set('sort_order', 'asc'); }
+  else if (c.sort === 'newest') { p.set('sort_by', 'first_seen'); p.set('sort_order', 'desc'); }
+  else if (c.pc) { p.set('sort_by', 'dist'); p.set('sort_order', 'asc'); }
+  try {
+    const res = await fetch('https://api.marketcheck.com/v2/search/car/uk/active?' + p, { headers: { Accept: 'application/json' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, status: res.status, error: data.message || data };
+    const items = (data.listings || []).map(l => {
+      const b = l.build || {}, d = l.dealer || {}, m = l.media || {};
+      return {
+        title: l.heading || [b.year, b.make, b.model].filter(Boolean).join(' '),
+        url: l.vdp_url, price: l.price != null ? Number(l.price) : null,
+        miles: l.miles != null ? Number(l.miles) : null, year: b.year || null,
+        image: (m.photo_links_cached && m.photo_links_cached[0]) || (m.photo_links && m.photo_links[0]) || null,
+        location: [d.name, d.city].filter(Boolean).join(', ') || null
+      };
+    }).filter(i => i.url);
+    return { ok: true, total: data.num_found || 0, items: items.slice(0, want) };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+module.exports = { E, lookupDvla, lookupMot, searchEbayCars, searchDealerCars };
