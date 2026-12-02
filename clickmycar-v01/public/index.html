@@ -104,17 +104,29 @@ function render(d, opts = {}){
   const yn = x => x===true||/^yes$/i.test(x)?'Yes':x===false||/^no$/i.test(x)?'No':x;
   const eng = pick(v.engineCapacity, m.engineSize);
   const co2 = v.co2Emissions;
+  // Mileage: the latest MOT test with a real odometer reading (DVLA doesn't hold mileage)
+  const readT = (m.motTests || []).filter(t => t.odometerValue != null && (!t.odometerResultType || t.odometerResultType === 'READ'))
+    .sort((a, b) => String(b.completedDate).localeCompare(String(a.completedDate)))[0];
+  const mileage = readT ? Number(readT.odometerValue).toLocaleString('en-GB') + (/^KM$/i.test(readT.odometerUnit) ? ' km' : ' miles') + ' (at MOT on ' + fmt(readT.completedDate) + ')' : null;
+  // Time with the current keeper: since the last V5C was issued (a new V5C is also issued for other changes, so it's approximate)
+  const since = d => { const a = new Date(d), n = new Date(); if (isNaN(a)) return null;
+    let mo = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0); if (mo < 0) mo = 0;
+    const y = Math.floor(mo / 12), r = mo % 12; if (!mo) return 'less than a month';
+    return [y ? y + (y === 1 ? ' year' : ' years') : '', r || !y ? r + (r === 1 ? ' month' : ' months') : ''].filter(Boolean).join(' '); };
+  const owned = v.dateOfLastV5CIssued ? since(v.dateOfLastV5CIssued) : null;
   const details = [
     ['Registration Number', pick(v.registrationNumber, m.registration)],
     ['Make', pick(v.make, m.make)],
     ['Model', m.model],
     ['Colour', pick(v.colour, m.primaryColour)],
+    ['Mileage', mileage],
     ['Engine Size', eng!=null ? Number(eng).toLocaleString()+' cc' : null],
     ['Fuel Type', pick(v.fuelType, m.fuelType)],
     ['Co2 Emissions', co2!=null ? co2+' g/km' : null],
     ['Manufacture Date', pick(m.manufactureDate, v.yearOfManufacture)],
     ['Registration Date', pick(m.registrationDate, month(v.monthOfFirstRegistration), m.firstUsedDate)],
     ['Date Of Last V5 C Issued', v.dateOfLastV5CIssued],
+    ['Last Owner (In Time)', owned ? owned + ' (approx., since the last V5C)' : null],
     ['Tax Status', v.taxStatus],
     ['Mot Status', v.motStatus],
     ['Mot Expiry Date', v.motExpiryDate],
