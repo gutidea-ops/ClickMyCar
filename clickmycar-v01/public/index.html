@@ -126,7 +126,7 @@ function render(d, opts = {}){
     ['Manufacture Date', pick(m.manufactureDate, v.yearOfManufacture)],
     ['Registration Date', pick(m.registrationDate, month(v.monthOfFirstRegistration), m.firstUsedDate)],
     ['Date Of Last V5 C Issued', v.dateOfLastV5CIssued],
-    ['Last Owner (In Time)', owned ? owned + ' (approx., since the last V5C)' : null],
+    ['Last Owner', owned ? owned + ' (approx., since the last V5C)' : null],
     ['Tax Status', v.taxStatus],
     ['Mot Status', v.motStatus],
     ['Mot Expiry Date', v.motExpiryDate],
