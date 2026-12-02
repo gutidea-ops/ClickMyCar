@@ -23,11 +23,6 @@ input,select{font:inherit;color:var(--text);background:var(--field);border:1px s
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .pair{display:flex;gap:8px;align-items:center}.pair span{color:var(--muted);font-size:13px}
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;font-size:15px;cursor:pointer;margin-top:4px}
-.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.site{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--text)}
-.site:hover{border-color:var(--accent)}
-.site b{font-size:16px}.site .what{font-size:13px;color:var(--muted)}
-.site .go{margin-top:auto;color:var(--accent);font-weight:600;font-size:14px}
 .applied{font-size:12px;color:var(--muted)}
 .ads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:8px}
 .ad{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--text)}
@@ -40,7 +35,6 @@ button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 
 .msg{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}
 .more{font-size:14px;margin:4px 0 20px}.more a{color:var(--accent)}
 h2.sec{font-size:15px;margin:18px 0 10px}
-.sites{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 @media (max-width:700px){.ads{grid-template-columns:1fr}.ad{flex-direction:row}.ad .ph{width:120px;aspect-ratio:auto;flex:0 0 120px}}
 .note{font-size:12px;color:var(--muted);margin:12px 0 0}
 #summary{font-size:14px;margin:0 0 12px}
@@ -51,7 +45,7 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 <body>
 <main>
   <h1><span class="cars" aria-hidden="true">🔎🚗</span> Find a car</h1>
-  <p class="lead">Enter what you're looking for and see the top 3 dealer ads and top 3 eBay ads, plus the same search on other car sites. <a href="/">Back to the reg check</a></p>
+  <p class="lead">Enter what you're looking for and see the top 3 dealer ads and the top 3 eBay ads. <a href="/">Back to the reg check</a></p>
 
   <form id="f" class="card" autocomplete="off">
     <div class="grid">
@@ -88,9 +82,6 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
     <div id="dealerAds"></div>
     <h2 class="sec">Top 3 ads on eBay</h2>
     <div id="ebayAds"></div>
-    <h2 class="sec">Also search on</h2>
-    <div class="sites" id="sites"></div>
-    <p class="note">These sites don't share their ads with other apps, so ClickMyCar opens each one with your search filled in. Each card shows which filters it applied; set the rest on the site.</p>
   </section>
 
   <footer>ClickMyCar · Find a car (test page)</footer>
@@ -110,34 +101,6 @@ const q = s => encodeURIComponent(s);
 const words = c => [nice(c.make), c.model].filter(Boolean).join(' ');
 const fmtGBP = n => '£' + Number(n).toLocaleString('en-GB');
 const fmtMi = n => Number(n).toLocaleString('en-GB') + ' miles';
-
-// Each site: build its search address from the criteria, and say which filters it carries.
-const SITES = [
-  { name: 'Autotrader', what: 'UK\'s biggest site: dealers and private sellers',
-    url: c => { const p = new URLSearchParams({ channel: 'cars' });
-      if (c.make) p.set('make', c.make); if (c.model) p.set('model', c.model);
-      if (c.pMin) p.set('price-from', c.pMin); if (c.pMax) p.set('price-to', c.pMax);
-      if (c.yFrom) p.set('year-from', c.yFrom); if (c.yTo) p.set('year-to', c.yTo);
-      if (c.miles) p.set('maximum-mileage', c.miles); if (c.pc) p.set('postcode', c.pc);
-      return 'https://www.autotrader.co.uk/car-search?' + p; },
-    applies: ['make', 'model', 'price', 'year', 'mileage', 'postcode'] },
-  { name: 'Cazoo', what: 'Dealer stock (now includes Motors.co.uk)',
-    url: c => { const slug = x => String(x).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const mk = c.make ? slug(nice(c.make)) : '';
-      return 'https://www.cazoo.co.uk/cars/' + (mk ? mk + '/' + (c.model ? slug(c.model) + '/' : '') : ''); },
-    applies: ['make', 'model'] },
-  { name: 'Gumtree', what: 'Lots of private sellers',
-    url: c => { const p = new URLSearchParams({ search_category: 'cars' });
-      if (words(c)) p.set('q', words(c)); if (c.pMin) p.set('min_price', c.pMin); if (c.pMax) p.set('max_price', c.pMax);
-      return 'https://www.gumtree.com/search?' + p; },
-    applies: ['make', 'model', 'price'] },
-  { name: 'Facebook Marketplace', what: 'Private sellers near you (needs a Facebook login)',
-    url: c => { const p = new URLSearchParams();
-      if (words(c)) p.set('query', words(c)); if (c.pMin) p.set('minPrice', c.pMin); if (c.pMax) p.set('maxPrice', c.pMax);
-      if (c.yFrom) p.set('minYear', c.yFrom); if (c.yTo) p.set('maxYear', c.yTo); if (c.miles) p.set('maxMileage', c.miles);
-      return 'https://www.facebook.com/marketplace/' + (words(c) ? 'search' : 'category/vehicles') + '?' + p; },
-    applies: ['make', 'model', 'price', 'year', 'mileage'] },
-];
 
 function read(){
   const v = id => $('#' + id).value.trim();
@@ -187,17 +150,7 @@ async function loadAds(c){
 }
 
 function show(c){
-  const asked = { make: !!c.make, model: !!c.model, price: !!(c.pMin || c.pMax), year: !!(c.yFrom || c.yTo), mileage: !!c.miles, postcode: !!c.pc };
-  const labels = { make: 'make', model: 'model', price: 'price', year: 'year', mileage: 'mileage', postcode: 'postcode' };
   $('#summary').innerHTML = '<b>Searching for:</b> ' + esc(describe(c));
-  $('#sites').innerHTML = SITES.map(s => {
-    const used = s.applies.filter(k => asked[k]).map(k => labels[k]);
-    const missed = Object.keys(asked).filter(k => asked[k] && !s.applies.includes(k)).map(k => labels[k]);
-    return `<a class="site" href="${esc(s.url(c))}" target="_blank" rel="noopener">
-      <b>${esc(s.name)}</b><span class="what">${esc(s.what)}</span>
-      ${used.length || missed.length ? `<span class="applied">${used.length ? 'Applied: ' + used.join(', ') : ''}${used.length && missed.length ? '<br>' : ''}${missed.length ? 'Set on the site: ' + missed.join(', ') : ''}</span>` : ''}
-      <span class="go">Open on ${esc(s.name)} ↗</span></a>`;
-  }).join('');
   $('#results').hidden = false;
   loadAds(c);
 }
