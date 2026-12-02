@@ -52,4 +52,58 @@ async function lookupMot(reg) {
   } catch (e) { return { ok: false, error: e.message }; }
 }
 
-module.exports = { E, lookupDvla, lookupMot };
+// ---- eBay Browse API: cars for sale on ebay.co.uk (free; needs EBAY_CLIENT_ID + EBAY_CLIENT_SECRET) ----
+const EBAY = E.EBAY_ENV === 'sandbox' ? 'https://api.sandbox.ebay.com' : 'https://api.ebay.com';
+let ebayTok = null, ebayExp = 0;
+async function ebayToken() {
+  if (ebayTok && Date.now() < ebayExp - 60000) return ebayTok;
+  const res = await fetch(EBAY + '/identity/v1/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: 'Basic ' + Buffer.from(E.EBAY_CLIENT_ID + ':' + E.EBAY_CLIENT_SECRET).toString('base64') },
+    body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'https://api.ebay.com/oauth/api_scope' })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error('eBay token request failed (' + res.status + '): ' + (j.error_description || j.error || 'check EBAY_CLIENT_ID / EBAY_CLIENT_SECRET'));
+  ebayTok = j.access_token; ebayExp = Date.now() + (j.expires_in || 7200) * 1000;
+  return ebayTok;
+}
+
+// c = { make, model, yFrom, yTo, pMin, pMax, sort }  sort: best | price | newest
+async function searchEbayCars(c, want = 3) {
+  if (!E.EBAY_CLIENT_ID || !E.EBAY_CLIENT_SECRET) return { ok: false, status: 503, error: 'not_configured' };
+  const yFrom = +c.yFrom || 0, yTo = +c.yTo || 0, years = yFrom || yTo;
+  const kw = [c.make, c.model, yFrom && yFrom === yTo ? yFrom : ''].filter(Boolean).join(' ');
+  const p = new URLSearchParams({ category_ids: '9801', limit: years ? '50' : '10' });   // 9801 = Cars (ebay.co.uk)
+  if (kw) p.set('q', kw);
+  const f = ['buyingOptions:{FIXED_PRICE|AUCTION}', 'itemLocationCountry:GB'];
+  if (c.pMin || c.pMax) f.push('price:[' + (c.pMin || '') + '..' + (c.pMax || '') + ']', 'priceCurrency:GBP');
+  p.set('filter', f.join(','));
+  if (c.sort === 'price') p.set('sort', 'price'); else if (c.sort === 'newest') p.set('sort', 'newlyListed');
+  try {
+    const res = await fetch(EBAY + '/buy/browse/v1/item_summary/search?' + p, {
+      headers: { Authorization: 'Bearer ' + await ebayToken(), 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_GB', Accept: 'application/json' }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, status: res.status, error: data.errors || data };
+    let items = (data.itemSummaries || []).map(it => {
+      const y = (String(it.title).match(/\b(19[5-9]\d|20[0-4]\d)\b/) || [])[1];
+      return {
+        title: it.title, url: it.itemWebUrl,
+        price: it.price ? Number(it.price.value) : (it.currentBidPrice ? Number(it.currentBidPrice.value) : null),
+        auction: (it.buyingOptions || []).includes('AUCTION') && !(it.buyingOptions || []).includes('FIXED_PRICE'),
+        image: it.image && it.image.imageUrl || (it.thumbnailImages && it.thumbnailImages[0] && it.thumbnailImages[0].imageUrl) || null,
+        location: [it.itemLocation && it.itemLocation.city, it.itemLocation && it.itemLocation.postalCode].filter(Boolean).join(' ') || null,
+        seller: it.seller && it.seller.username || null,
+        year: y ? +y : null
+      };
+    });
+    // The year isn't a search field in the summary data, so it's read from the ad title
+    if (years) items = items.filter(i => i.year && (!yFrom || i.year >= yFrom) && (!yTo || i.year <= yTo));
+    const q = new URLSearchParams({ _sacat: '9801' }); if (kw) q.set('_nkw', kw);
+    if (c.pMin) q.set('_udlo', c.pMin); if (c.pMax) q.set('_udhi', c.pMax);
+    return { ok: true, total: data.total || 0, items: items.slice(0, want), more: 'https://www.ebay.co.uk/sch/i.html?' + q };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+module.exports = { E, lookupDvla, lookupMot, searchEbayCars };

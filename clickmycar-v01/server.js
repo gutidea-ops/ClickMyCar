@@ -1,6 +1,6 @@
 // Zero-dependency server (Node 18+). API keys stay here, never in the browser.
 const http = require('http'), fs = require('fs'), path = require('path'), { exec } = require('child_process');
-const { E, lookupDvla, lookupMot } = require('./lib');
+const { E, lookupDvla, lookupMot, searchEbayCars } = require('./lib');
 const PORT = E.PORT || 3000;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -78,6 +78,27 @@ http.createServer(async (req, res) => {
     const [dvla, mot] = await Promise.all([lookupDvla(reg), lookupMot(reg)]);
     const body = JSON.stringify({ reg, dvla: safe('DVLA', dvla), mot: safe('MOT', mot) });
     if (dvla.ok || mot.ok) cache.set(reg, { at: Date.now(), body }); // don't cache total failures
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(body);
+  }
+  if (url.pathname === '/api/find') {
+    const g = k => String(url.searchParams.get(k) || '').trim().slice(0, 40);
+    const num = k => /^\d{1,7}$/.test(g(k)) ? g(k) : '';
+    const c = { make: g('make'), model: g('model').replace(/[^\w .\-\/+]/g, ''), yFrom: num('yFrom'), yTo: num('yTo'), pMin: num('pMin'), pMax: num('pMax'),
+      sort: ['best', 'price', 'newest'].includes(g('sort')) ? g('sort') : 'best' };
+    const key = 'find:' + JSON.stringify(c);
+    const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < WINDOW) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(hit.body); }
+    if (limited(clientIp(req))) return send(429, { error: 'Too many searches from your connection. Please wait a few minutes and try again.' });
+    const r = await searchEbayCars(c, 3);
+    if (!r.ok) {
+      if (r.error === 'not_configured') return send(503, { error: 'Car search isn\'t switched on yet (eBay keys not set).' });
+      console.error('[eBay search failed]', r.status || '', JSON.stringify(r.error));
+      return send(502, { error: DEBUG ? r.error : 'The car search is unavailable right now. Please try again later.' });
+    }
+    const body = JSON.stringify(r);
+    cache.set(key, { at: Date.now(), body });
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(body);
   }
