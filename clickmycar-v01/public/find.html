@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Find a car · ClickMyCar</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--field:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--field:#11161c}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}h1 .cars{white-space:nowrap}h2{font-size:16px;margin:0 0 10px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 18px}.lead a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:500}
+input,select{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.pair{display:flex;gap:8px;align-items:center}.pair span{color:var(--muted);font-size:13px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;font-size:15px;cursor:pointer;margin-top:4px}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.site{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--text)}
+.site:hover{border-color:var(--accent)}
+.site b{font-size:16px}.site .what{font-size:13px;color:var(--muted)}
+.site .go{margin-top:auto;color:var(--accent);font-weight:600;font-size:14px}
+.applied{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin:12px 0 0}
+#summary{font-size:14px;margin:0 0 12px}
+footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="cars" aria-hidden="true">🔎🚗</span> Find a car</h1>
+  <p class="lead">Enter what you're looking for once, then open the same search on each car site. <a href="/">Back to the reg check</a></p>
+
+  <form id="f" class="card" autocomplete="off">
+    <div class="grid">
+      <label>Make
+        <select id="make"><option value="">Any make</option></select>
+      </label>
+      <label>Model
+        <input id="model" placeholder="e.g. Fiesta, 3 Series, Golf">
+      </label>
+      <label>Year
+        <span class="pair"><select id="yFrom" aria-label="Year from"></select><span>to</span><select id="yTo" aria-label="Year to"></select></span>
+      </label>
+      <label>Price (£)
+        <span class="pair"><input id="pMin" type="number" inputmode="numeric" min="0" step="250" placeholder="Min" aria-label="Minimum price"><span>to</span><input id="pMax" type="number" inputmode="numeric" min="0" step="250" placeholder="Max" aria-label="Maximum price"></span>
+      </label>
+      <label>Max mileage
+        <select id="miles">
+          <option value="">Any</option><option>10000</option><option>20000</option><option>30000</option><option>40000</option><option>50000</option><option>60000</option><option>80000</option><option>100000</option><option>125000</option><option>150000</option>
+        </select>
+      </label>
+      <label>Your postcode (optional, for distance)
+        <input id="pc" placeholder="e.g. PH2 7TB" autocapitalize="characters">
+      </label>
+      <div class="full"><button type="submit">Find cars</button></div>
+    </div>
+  </form>
+
+  <section id="results" hidden>
+    <p id="summary"></p>
+    <div class="sites" id="sites"></div>
+    <p class="note">Each site opens in a new tab with your search filled in. Sites don't all support every filter, so each card shows which ones were applied; set the rest on the site.</p>
+  </section>
+
+  <footer>ClickMyCar · Find a car (test page)</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MAKES = ['Abarth','Alfa Romeo','Aston Martin','Audi','Bentley','BMW','BYD','Citroen','Cupra','Dacia','DS AUTOMOBILES','Ferrari','Fiat','Ford','Honda','Hyundai','Isuzu','Jaguar','Jeep','Kia','Lamborghini','Land Rover','Lexus','Lotus','Maserati','Mazda','Mercedes-Benz','MG','MINI','Mitsubishi','Nissan','Peugeot','Polestar','Porsche','Renault','Rolls-Royce','SEAT','Skoda','Smart','SsangYong','Subaru','Suzuki','Tesla','Toyota','Vauxhall','Volkswagen','Volvo'];
+const nice = m => m === 'DS AUTOMOBILES' ? 'DS' : m;
+$('#make').innerHTML += MAKES.map(m => `<option value="${esc(m)}">${esc(nice(m))}</option>`).join('');
+const thisYear = new Date().getFullYear();
+const years = ['<option value="">Any</option>'].concat(Array.from({length: thisYear - 1949}, (_, i) => `<option>${thisYear - i}</option>`)).join('');
+$('#yFrom').innerHTML = years; $('#yTo').innerHTML = years;
+
+const q = s => encodeURIComponent(s);
+const words = c => [nice(c.make), c.model].filter(Boolean).join(' ');
+const fmtGBP = n => '£' + Number(n).toLocaleString('en-GB');
+const fmtMi = n => Number(n).toLocaleString('en-GB') + ' miles';
+
+// Each site: build its search address from the criteria, and say which filters it carries.
+const SITES = [
+  { name: 'Autotrader', what: 'UK\'s biggest site: dealers and private sellers',
+    url: c => { const p = new URLSearchParams({ channel: 'cars' });
+      if (c.make) p.set('make', c.make); if (c.model) p.set('model', c.model);
+      if (c.pMin) p.set('price-from', c.pMin); if (c.pMax) p.set('price-to', c.pMax);
+      if (c.yFrom) p.set('year-from', c.yFrom); if (c.yTo) p.set('year-to', c.yTo);
+      if (c.miles) p.set('maximum-mileage', c.miles); if (c.pc) p.set('postcode', c.pc);
+      return 'https://www.autotrader.co.uk/car-search?' + p; },
+    applies: ['make', 'model', 'price', 'year', 'mileage', 'postcode'] },
+  { name: 'eBay Motors', what: 'Buy It Now and auctions',
+    url: c => { const p = new URLSearchParams({ _sacat: '9801' });
+      const kw = [words(c), c.yFrom && c.yFrom === c.yTo ? c.yFrom : ''].filter(Boolean).join(' ');
+      if (kw) p.set('_nkw', kw); if (c.pMin) p.set('_udlo', c.pMin); if (c.pMax) p.set('_udhi', c.pMax);
+      return 'https://www.ebay.co.uk/sch/i.html?' + p; },
+    applies: ['make', 'model', 'price'] },
+  { name: 'Gumtree', what: 'Lots of private sellers',
+    url: c => { const p = new URLSearchParams({ search_category: 'cars' });
+      if (words(c)) p.set('q', words(c)); if (c.pMin) p.set('min_price', c.pMin); if (c.pMax) p.set('max_price', c.pMax);
+      return 'https://www.gumtree.com/search?' + p; },
+    applies: ['make', 'model', 'price'] },
+  { name: 'Motors.co.uk', what: 'Dealer stock across the UK',
+    url: c => { const p = new URLSearchParams();
+      if (c.make) p.set('make', c.make.toUpperCase() === 'DS AUTOMOBILES' ? 'DS' : c.make); if (c.model) p.set('model', c.model);
+      if (c.pc) { p.set('PostCode', c.pc.replace(/\s/g, '')); p.set('Distance', '1000'); }
+      return 'https://www.motors.co.uk/search/car/' + (String(p) ? '?' + p : ''); },
+    applies: ['make', 'model', 'postcode'] },
+  { name: 'Facebook Marketplace', what: 'Private sellers near you (needs a Facebook login)',
+    url: c => { const p = new URLSearchParams();
+      if (words(c)) p.set('query', words(c)); if (c.pMin) p.set('minPrice', c.pMin); if (c.pMax) p.set('maxPrice', c.pMax);
+      if (c.yFrom) p.set('minYear', c.yFrom); if (c.yTo) p.set('maxYear', c.yTo); if (c.miles) p.set('maxMileage', c.miles);
+      return 'https://www.facebook.com/marketplace/' + (words(c) ? 'search' : 'category/vehicles') + '?' + p; },
+    applies: ['make', 'model', 'price', 'year', 'mileage'] },
+];
+
+function read(){
+  const v = id => $('#' + id).value.trim();
+  let c = { make: v('make'), model: v('model'), yFrom: v('yFrom'), yTo: v('yTo'), pMin: v('pMin'), pMax: v('pMax'), miles: v('miles'), pc: v('pc').toUpperCase() };
+  // Swap reversed ranges rather than returning nothing
+  if (c.yFrom && c.yTo && +c.yFrom > +c.yTo) [c.yFrom, c.yTo] = [c.yTo, c.yFrom];
+  if (c.pMin && c.pMax && +c.pMin > +c.pMax) [c.pMin, c.pMax] = [c.pMax, c.pMin];
+  return c;
+}
+
+function describe(c){
+  const bits = [words(c) || 'Any car'];
+  if (c.yFrom || c.yTo) bits.push(c.yFrom && c.yTo ? (c.yFrom === c.yTo ? c.yFrom : c.yFrom + '–' + c.yTo) : c.yFrom ? 'from ' + c.yFrom : 'up to ' + c.yTo);
+  if (c.pMin || c.pMax) bits.push(c.pMin && c.pMax ? fmtGBP(c.pMin) + '–' + fmtGBP(c.pMax) : c.pMin ? 'from ' + fmtGBP(c.pMin) : 'up to ' + fmtGBP(c.pMax));
+  if (c.miles) bits.push('up to ' + fmtMi(c.miles));
+  if (c.pc) bits.push('near ' + c.pc);
+  return bits.join(' · ');
+}
+
+function show(c){
+  const asked = { make: !!c.make, model: !!c.model, price: !!(c.pMin || c.pMax), year: !!(c.yFrom || c.yTo), mileage: !!c.miles, postcode: !!c.pc };
+  const labels = { make: 'make', model: 'model', price: 'price', year: 'year', mileage: 'mileage', postcode: 'postcode' };
+  $('#summary').innerHTML = '<b>Searching for:</b> ' + esc(describe(c));
+  $('#sites').innerHTML = SITES.map(s => {
+    const used = s.applies.filter(k => asked[k]).map(k => labels[k]);
+    const missed = Object.keys(asked).filter(k => asked[k] && !s.applies.includes(k)).map(k => labels[k]);
+    return `<a class="site" href="${esc(s.url(c))}" target="_blank" rel="noopener">
+      <b>${esc(s.name)}</b><span class="what">${esc(s.what)}</span>
+      ${used.length || missed.length ? `<span class="applied">${used.length ? 'Applied: ' + used.join(', ') : ''}${used.length && missed.length ? '<br>' : ''}${missed.length ? 'Set on the site: ' + missed.join(', ') : ''}</span>` : ''}
+      <span class="go">Open on ${esc(s.name)} ↗</span></a>`;
+  }).join('');
+  $('#results').hidden = false;
+}
+
+// Keep the last search on this device so the form is filled in next time
+const KEY = 'clickmycar-find';
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.entries(s).forEach(([k, v]) => { const el = $('#' + k); if (el) el.value = v; }); } catch {}
+
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = read();
+  try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {}
+  show(c);
+  const r = $('#results'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+</script>
+</body>
+</html>

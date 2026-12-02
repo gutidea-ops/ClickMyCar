@@ -81,7 +81,8 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(body);
   }
-  const rel = url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^([\/\\]|\.\.[\/\\])+/, '');
+  let rel = url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^([\/\\]|\.\.[\/\\])+/, '');
+  if (!path.extname(rel)) rel += '.html'; // /find -> find.html
   fs.readFile(path.join(__dirname, 'public', rel), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(rel)] || 'application/octet-stream' });
