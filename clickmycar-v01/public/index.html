@@ -28,6 +28,7 @@ th{color:var(--muted);font-weight:500;width:34%}.t th{width:auto;font-size:13px}
 .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .ver{font-size:12px;color:var(--muted);font-weight:400}h1 .cars{white-space:nowrap}footer.ver{text-align:center;margin-top:24px}.pill.info{color:var(--accent)}.opt{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:6px 0;margin:0 0 6px}.opt input{width:20px;height:20px;margin:0;flex:0 0 auto}.err{color:var(--bad);font-size:13px}.demo{background:#fef3c7;color:#92400e;border-color:#fcd34d}
 details summary{cursor:pointer}
+#recent{margin:0 0 20px}#recent[hidden]{display:none}.rh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rh button{background:none;color:var(--accent);min-height:0;padding:0;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500;text-decoration:underline}.rc{display:flex;flex-wrap:wrap;gap:8px}.rc button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:6px 14px;font-size:13px;text-align:left;line-height:1.25}.rc button:hover{border-color:var(--accent)}.rc b{letter-spacing:.06em}.rc span{color:var(--muted);margin-left:6px}
 details.card>summary{list-style:none;display:flex;justify-content:space-between;align-items:center}details.card>summary::-webkit-details-marker{display:none}details.card>summary h2{margin:0}details.card>summary::after{content:'+';font-size:20px;line-height:1;color:var(--muted)}details.card[open]>summary::after{content:'\2212'}details.card[open]>summary{margin-bottom:10px}pre{white-space:pre-wrap;font-size:12px}
 ul{margin:4px 0 0 18px;padding:0}
 @media (max-width:600px){
@@ -48,6 +49,7 @@ ul{margin:4px 0 0 18px;padding:0}
   <form id="f"><input class="plate" id="reg" placeholder="AB12 CDE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Check</button></form>
   <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
   <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a> or a <a id="demo2">classic car demo</a>.</p>
+  <div id="recent" hidden><div class="rh"><span>Recent searches</span><button type="button" id="clearRecent">Clear</button></div><div class="rc" id="recentList"></div></div>
   <div id="out"></div>
   <footer class="ver">ClickMyCar v03</footer>
 </main>
@@ -142,6 +144,27 @@ function render(d, opts = {}){
   $('#out').innerHTML = h;
 }
 
+// ---- Recent searches: kept on this device only (browser storage), newest first, max 10 ----
+const RKEY = 'clickmycar-recent', RMAX = 10;
+const loadRecent = () => { try { const a = JSON.parse(localStorage.getItem(RKEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const saveRecent = a => { try { localStorage.setItem(RKEY, JSON.stringify(a)); } catch {} };
+function remember(j){
+  const dv = j.dvla && j.dvla.ok ? j.dvla.data : {}, mt = j.mot && j.mot.ok ? j.mot.data : {};
+  const name = [dv.make || mt.make, mt.model].filter(Boolean).join(' ');
+  const list = loadRecent().filter(x => x.reg !== j.reg);
+  list.unshift({ reg: j.reg, name });
+  saveRecent(list.slice(0, RMAX));
+  showRecent();
+}
+function showRecent(){
+  const list = loadRecent();
+  $('#recent').hidden = !list.length;
+  $('#recentList').innerHTML = list.map(x => `<button type="button" data-reg="${esc(x.reg)}"><b>${esc(x.reg)}</b>${x.name ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('');
+}
+$('#recentList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#reg').value = b.dataset.reg; go(b.dataset.reg); } });
+$('#clearRecent').addEventListener('click', () => { saveRecent([]); showRecent(); });
+showRecent();
+
 let lastReg = null;
 async function go(reg){
   reg = reg.replace(/\s/g,'').toUpperCase();
@@ -159,6 +182,7 @@ async function go(reg){
     const j = await r.json();
     if (!r.ok) { $('#out').innerHTML = '<div class="card err">'+esc(j.error || 'Something went wrong. Please try again.')+'</div>'; return; }
     render(j, {motorhome: $('#mh').checked});
+    if ((j.dvla && j.dvla.ok) || (j.mot && j.mot.ok)) remember(j);
   }
   catch(err){ $('#out').innerHTML = '<div class="card err">Could not reach ClickMyCar. Check your connection and try again.</div>'; }
 }
