@@ -18,7 +18,7 @@ h1{font-size:22px;margin:0 0 16px}h2{font-size:16px;margin:0 0 10px}
 form{display:flex;gap:8px;margin-bottom:8px}
 .plate{flex:1 1 200px;min-width:0;max-width:320px;font:700 24px/1 system-ui;text-transform:uppercase;text-align:center;letter-spacing:2px;padding:12px;border:2px solid #111;border-radius:8px;background:#fdd835;color:#111}
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
-.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 20px}
 .actbtn{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--accent);color:#fff;border-radius:8px;padding:10px 22px;min-height:48px;font-size:15px;text-decoration:none;margin:0 0 20px}.actbtn:hover{filter:brightness(1.08)}.hint a{color:var(--accent);cursor:pointer;text-decoration:underline}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -50,8 +50,8 @@ ul{margin:4px 0 0 18px;padding:0}
   <form id="f"><input class="plate" id="reg" placeholder="AB12 CDE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Check</button></form>
   <label class="opt"><input type="checkbox" id="mh"> This vehicle is a motorhome (the DVLA data can't tell, so tick this to use motorhome rates)</label>
   <p class="hint">Just want to see how it looks? <a id="demo">Try the demo</a> or a <a id="demo2">classic car demo</a>.</p>
-  <a class="actbtn" href="classic.html">Classic &amp; Vintage Vehicle Value Checker</a>
   <div id="recent" hidden><div class="rh"><span>Recent searches</span><button type="button" id="clearRecent">Clear</button></div><div class="rc" id="recentList"></div></div>
+  <a class="actbtn" href="classic.html">Classic &amp; Vintage Vehicle Value Checker</a>
   <div id="out"></div>
   <footer class="ver">ClickMyCar v03</footer>
 </main>
