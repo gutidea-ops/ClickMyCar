@@ -1,11 +1,1477 @@
 // UK classic car auction results (UK auction houses only for now).
 // Sources (read 3 Dec 2026):
 //   Morris Leslie, Errol, Perth: https://auction.morrisleslie.com/classic-auction-results  (price includes buyer's fees)
+//   Anglia Car Auctions, King's Lynn: https://angliacarauctions.co.uk/results/Classic  (price includes buyer's premium)
 //   Mathewsons, Pickering, North Yorkshire: https://www.mathewsons.co.uk/auction-results  (price as shown by Mathewsons: 'Sold for')
 // Vehicles only: memorabilia, number plates, trailers and parts are left out, as are lots sold with no price shown.
 // Each line: lot | year (blank if not given or clearly wrong) | make and model | price in £ | x = suspected data error on the source page, left out of values
 // To add a new sale: copy one block, change sale/name/url and paste the new lines.
 const CLASSIC_SALES = [
+{sale:'2026-08c',house:'Anglia Car Auctions',fees:'inc',name:'August 2026 Classic Cars',url:'https://angliacarauctions.co.uk/results/Classic/2774-22-Aug-2026',lots:`
+443|1962|AJS 650 Model 31 Cafe Racer|3456
+437|1962|AJS 350 Senator|1728
+440|1951|AJS 350|3240
+358|2009|Alfa Romeo Spider JTS|3780
+623|1947|Alvis TA-14|8424
+586|1951|Armstrong Siddeley Whitley Limousine|2268
+632|2009|Aston Martin Vantage V8 Auto|21330
+337|1989|Audi 100 Avant|3564
+344|1990|Audi 80 1.8 Auto|4250
+306|2004|Audi A3 SE|2160
+664|1997|Audi Cabriolet|3348
+660|2014|Audi RS6 Tfsi V8 Quattro Auto|24840
+277|1999|Audi S4 Quattro|7560
+356|2002|Audi TT Quattro 225 BHP|1360
+334|1973|Austin Maxi 1500|2060
+295|1989|Austin Metro Gs|2268
+587|1979|Austin Mini 850 Van|4860
+330|1983|Bedford Cf Dropside Lorry|5940
+325|1985|Bedford Tk Dropside Lorry|8208
+576|1934|Bedford Van|4752
+470|2005|Benelli Tornado Tre 900|4860
+568|1995|Bentley Brooklands|7668
+275|1997|Bentley Turbo R LWB|7992
+611|1997|Bentley Turbo R LWB|11664
+386|1980|BMW 316 E21|560
+366|2000|BMW 325CI E46|2592
+314|2010|BMW 530D SE Police|4428
+318|2014|BMW 520D SE Auto Police|4212
+624|1991|BMW 325I E30 Cabriolet|11340
+589|1992|BMW 320I E30 Convertible|15120
+355|2009|BMW 325I M Sport|3888
+580|1990|BMW 730I SE Auto|4644
+350|2000|BMW 528I E39|3780
+316|2016|BMW 318I SE Police|3888
+449|2007|BMW K1200 GT SE|1728
+326|2003|BMW M3 E46 Convertible|8100
+468|1979|BMW R80/7 & Sidecar|3780
+450|1975|BMW R60/6|2052
+364|2002|BMW 316TI Compact|1360
+317|2009|BMW X5 3.0D SE Auto Police|5184
+315|2007|BMW X5 SE Auto Police|4428
+300|2000|BMW Z3|3996
+266|2007|BMW Z4 M Coupe|10908
+441|1970|BSA A50|1782
+412|1973|BSA Ariel 3|375
+442|1946|BSA M20|4104
+347|1989|Chevrolet Camaro Lhd|5508
+264|1990|Chevrolet Corvette Lhd|9936
+320|1987|Chevrolet Pick-Up|9828
+259|1990|Citroen Bx GTI 16V|5400
+582|2000|Daihatsu Hi-Jet 4X4 Tipper|11880
+282|1999|Daihatsu Midget II|4860
+585|1992|Daimler Double Six V12 Auto|5616
+583|1967|Daimler Sovereign 4.2 Auto|6480
+563|1969|Daimler V8 250|8208
+343|2016|Dodge Ram 1500 Slt Lhd|15768
+475|1991|Ducati 750 Super Sport|1836
+482|2004|Ducati M800 Dark|3240
+257|1994|Fiat Panda Selecta Clx|3888
+602|1965|Ford Anglia 105E|9612
+564|1980|Ford Capri 3.0 Ghia Auto|12960
+389|1986|Ford Capri 2.8 Injection|7776
+559|1976|Ford Cortina 2000 Xl|2160
+646|1974|Ford Cortina Pick-Up|15876
+554|1960|Ford 100E Popular|1960
+253|1972|Ford Escort 1300 Estate|7668
+555|1979|Ford Escort 1600 Sport MK2|16200
+365|1990|Ford Escort 35 Van|2160
+659|1998|Ford Escort 55D Van|2916
+381|2002|Ford Escort 55D Van|660
+596|1994|Ford Escort Mistral Convertible|4212
+616|1979|Ford Escort RS Custom|27000
+353|2002|Ford Escort Van 75D|1360
+319|1972|Ford Escort Van|8640
+604|1983|Ford Fiesta L|7992
+297|1993|Ford Fiesta Summer|660
+615|1984|Ford Fiesta XR2|16200
+308|1989|Ford Granada Gli Auto|3780
+375|1993|Ford Mondeo 2.0 Ghia|560
+361|1999|Ford Mondeo Glx Auto|1660
+354|2000|Ford Mondeo ST24 V6 2.5|1360
+377|1992|Ford P100 Turbo Diesel|2060
+323|1993|Ford P100 V6|5292
+362|1990|Ford P100|3240
+322|1958|Ford Prefect|2808
+328|2000|Ford Puma 1.7 16V|1460
+373|1985|Ford Sierra Estate|1060
+310|1992|Ford Sierra Ghia I Auto Estate|3996
+653|1983|Ford Sierra XR4I|10584
+267|1984|Ford Sierra XR4I|8640
+329|2004|Ford Streetka Luxury|1160
+613|1956|Fordson E83W Van|13716
+612|1963|Fordson Super Dexta Tractor|4860
+383|1984|Freight Rover Sherpa Pick-Up|1360
+409|1978|Garelli Katia|1026
+627|1999|Holden Hsv Clubsport R8|13608
+408|1981|Honda C70 Passport|1350
+438|1969|Honda Cb 350|1674
+462|1981|Honda CB250 RS|925
+460|1978|Honda CB750 Super Sport|2052
+453|2010|Honda CBF1000 GT|3024
+448|1981|Honda CX500|1620
+407|1981|Honda Motocompo|3780
+476|1992|Honda Vfr 400 NC30|4212
+485|1986|Honda Nsr 50|3564
+481|1989|Honda NS125R|975
+451|2009|Honda NT700 Deauville|625
+406|1971|Honda QA50 Monkey Bike|800
+477|1987|Honda Vfr 400R|1728
+426|1995|Honda Vision|1026
+423|2002|Italjet F50 Lc|1188
+601|1968|Jaguar 240|13716
+630|1971|Jaguar D-Type Recreation|31860
+605|1966|Jaguar MKII|12096
+591|2005|Jaguar S-Type V8 R Auto|6480
+268|2002|Jaguar S-Type V6 SE Auto|4320
+336|1997|Jaguar XJ6 Sport Auto|2060
+665|1989|Jaguar Xjs 3.6 Manual|7560
+273|1990|Jaguar XJ-S Convertible Auto|5508
+610|1992|Jaguar XJ-S Convertible Auto|11448
+648|1987|Jaguar XJ-S He Auto|9720
+303|1997|Jaguar XK8 4.0 Auto|4320
+291|1997|Jaguar XK8 Convertible Auto|5292
+447|1937|James 125CC|1944
+479|2000|Kawasaki Gpz 500 S|925
+452|1990|Kawasaki GT550|775
+466|1991|Kawasaki KE100|2160
+464|1982|Kawasaki Z250B|1080
+425|1962|Lambretta LI150|3888
+281|1935|Lanchester 10|4752
+276|1991|Lancia Delta Hf Turbo Ie|9180
+575|2009|Land Rover Defender 110|19224
+663|2015|Land Rover Defender 90|29700
+382|1980|Land Rover Series Iii 88in|2700
+388|1971|Leyland Mini 1000|1060
+352|2006|London Taxi TX4 Bronze Auto|2060
+284|1991|Lotus Elan SE Turbo|2916
+649|1995|Lotus Esprit Turbo S4|26190
+621|2001|Maserati 3200 GT|12096
+302|1993|Mazda 323 LX|710
+287|2000|Mazda MX-5|1760
+307|1980|Mercedes 280E W123|3672
+572|1980|Mercedes 350SL R107 Auto|11556
+625|1989|Mercedes 300SL R107 Auto|37260
+387|1973|Mercedes 350SLC|760
+578|2001|Mercedes SLK 200 Kompressor|1760
+304|2001|Mercedes SLK230|1460
+643|1957|MG A 1500 Roadster|12096
+294|1973|MG B GT Auto|4428
+594|1975|MG B GT Jubilee|9288
+309|1967|MG B Roadster|3780
+270|1972|MG B Roadster|6912
+376|1972|MG B Roadster|1960
+620|2001|MG F Trophy 160|6588
+359|1999|MG F|1060
+662|2001|MG F|1860
+278|1957|MG Magnette|5400
+290|1968|MG Midget|3996
+258|1971|MG Midget|4860
+384|1972|MG Midget|1060
+631|1936|MG Pb|16632
+263|1993|MG RV8|13392
+332|2005|MG ZT 120+|1860
+661|1988|Mitsubishi Minicab Pick-Up|5940
+658|1997|Mitsubishi Pajero Evolution|19440
+600|1989|Morgan Plus 4|15984
+647|1998|Morgan Tourer|12960
+562|1981|Morris 575 Pick-Up|7668
+636|1934|Morris 10/4 Saloon|7560
+551|1938|Morris 8|7560
+286|1980|Morris Ital HL|3780
+298|1978|Morris Marina 1.3 Sdl Auto|4212
+345|1972|Morris Marina 1.3 Sdl Coupe|4752
+372|1975|Morris Marina 1.8 Sdl Estate|960
+558|1973|Morris Marina 1.3 Super Deluxe|2268
+378|1975|Morris Marina 1.8 TC|2060
+622|1965|Morris Mini Cooper S|26460
+374|1964|Morris Mini Estate|1960
+588|1959|Morris Minor 1000 Convertible|15552
+371|1958|Morris Minor 1000|460
+252|1964|Morris Minor 1000|4212
+570|1960|Morris Minor Traveller|7884
+628|1967|Morris Minor Traveller|5940
+424|1959|Moto Guzzi 192CC|875
+603|1985|Naylor TF1700|9720
+313|1997|Nissan Patrol Gr SE Auto|3456
+571|1990|Nissan S-Cargo|3456
+657|2002|Nissan 350Z Fairlady|7776
+467|1990|Norton Jps F1|26500
+445|1965|Norton 650SS|3132
+641|1956|Paramount Roadster|11664
+283|2000|Perodua Nippa Ex|1660
+626|1991|Peugeot 205 GTI|15120
+272|2000|Porsche 911 996 Carrera 4 GT3 Evocation|10584
+607|2006|Porsche 911 997 Carrera 2 S|15120
+560|1998|Porsche 911 996 Carrera 3.4|10368
+644|1988|Porsche 944 S|7344
+380|1991|Porsche 944 S2|2268
+385|1985|Porsche 924|860
+293|2002|Porsche Boxster 2.7|4428
+255|2005|Porsche Boxster S 3.2|8856
+262|2007|Quantum Xtreme|7128
+321|1995|Range Rover Vogue SE Auto|5400
+567|1978|Reliant Scimitar GTE Auto|7236
+292|1985|Reliant Scimitar SS1|2000
+651|1989|Renault Gta V6|9720
+351|1984|Rolls-Royce Silver Spirit|2060
+327|1997|Rover 100 Ascot SE|2160
+279|1939|Rover 12 P2|4644
+561|1959|Rover 80 Saloon|2808
+556|1977|Rover 2200 SC|2700
+368|2005|Rover 75 V8|5508
+299|1993|Rover Metro Nightfire|960
+269|1964|Rover P4 110|14688
+654|1973|Rover P5B 3.5 Coupe|10800
+289|1975|Rover 3500S|4320
+457|2024|Royal Enfield Himalayan 411|2625
+357|1993|Saab 900 Convertible|2808
+367|2002|Saab 9-3 SE Convertible|1660
+265|1992|Saab 900 Turbo 16V|5832
+404|2018|Sherco ST250|2268
+339|2003|Smart Brabus Fortwo|4644
+333|2007|Smart Fortwo Brabus Auto|2160
+593|2005|Smart Roadster 80 Auto|4428
+349|2009|Subaru Exiga 2.0 GT Turbo|5940
+420|1971|Suzuki A100|1404
+419|1977|Suzuki AP50|2160
+418|1977|Suzuki AP50|2052
+465|1977|Suzuki GS750 Cafe Racer|1026
+472|1989|Suzuki Gsx 750|3240
+484|1986|Suzuki RB50|4104
+480|1987|Suzuki Rg 400 Walter Wolf|4860
+471|2004|Suzuki SV 1000|3564
+581|2003|Toyota Alphard|2700
+280|1996|Toyota Hilux|5400
+363|1994|Toyota Land Cruiser 80 Series|9936
+311|2003|Toyota Land Cruiser Amazon 4.2TD|9828
+639|2011|Toyota Land Cruiser Fj|18792
+642|1988|Toyota MR2 AW11|18144
+301|1996|Toyota Paseo SI|2484
+606|1970|Triumph 2000 MK2|7884
+473|1991|Triumph Daytona|975
+444|1947|Triumph Speed Twin|3672
+341|1982|Triumph Spitfire 1500|3024
+553|1967|Triumph Spitfire MK3|3348
+251|1971|Triumph Stag Auto|9612
+634|1972|Triumph Stag Auto|12744
+597|1953|Triumph TR2 Long Door|15552
+254|1980|Triumph TR7 V8 Convertible|8964
+590|1976|Triumph TR6|13392
+459|1996|Triumph Trident 900|1296
+652|1964|Trojan Heinkel|8250
+645|2000|Tvr Tuscan|19872
+331|1992|Tvr V8S|10152
+618|1976|Vanden Plas 1500 Auto|3240
+261|1968|Vanden Plas 1300 Princess|5724
+584|1946|Vauxhall 10-4|2700
+360|1997|Vauxhall Calibra V6 24V|960
+296|1999|Vauxhall Corsa Breeze 16V|1260
+592|1992|Vauxhall Nova Merit Plus|4752
+574|1973|Vauxhall Viva Estate|3888
+427|1963|Vespa (Douglas) 150|2052
+557|1967|Volvo 131 Amazon|4428
+338|1987|Volvo 240 GL Auto Estate|2376
+565|1991|Volvo 240 GL|6588
+256|1967|Volvo Amazon|8532
+655|1996|Volvo 850R|6696
+566|1972|Volkswagen 1600 Type 3 Squareback|3888
+650|1968|Volkswagen Bugatti Type 35 Replica|9828
+656|1992|Volkswagen Corrado G60|11664
+573|1993|Volkswagen Golf GTI Convertible|8856
+348|2002|Volkswagen Golf GTI 25TH Anniversary|4320
+260|1982|Volkswagen Golf MK1 Cabriolet GLS|3780
+335|2003|Volkswagen Golf R32|7560
+285|2007|Volkswagen Polo GTI|6804
+640|1974|Volkswagen T2 Camper|11340
+552|1977|Volkswagen T2 Pick-Up|9180
+417|1974|Yamaha FS1E|6264
+416|1976|Yamaha FS1E|5832
+413|1982|Yamaha QT50|325
+411|1991|Yamaha QT50|325
+469|2013|Yamaha R6 Track Bike|3240
+456|1982|Yamaha Rd 125 Lc|2484
+433|1976|Yamaha Rd 250|2916
+435|1983|Yamaha RD125 Lc|2700
+458|1984|Yamaha RD250 Lc|5184
+434|1980|Yamaha RD200|1620
+432|1977|Yamaha RS100|1728
+421|1981|Yamaha YB100 Deluxe|700
+483|1988|Yamaha YSR50|2808
+474|1993|Yamaha Yzf 750|2268`},
+{sale:'2026-06c',house:'Anglia Car Auctions',fees:'inc',name:'June 2026 Classic Cars',url:'https://angliacarauctions.co.uk/results/Classic/2763-20-Jun-2026',lots:`
+758|2005|Alfa Romeo 147 Gta Selespeed|6480
+668|1960|Ariel Leader|675
+692|1946|Ariel Nh Red Hunter|2484
+765|2010|Audi S4 Quattro|5400
+486|2005|Audi TT 3.2 V6 Quattro|2160
+489|2002|Audi TT Quattro 225 BHP|2700
+794|1933|Austin 10 Tourer|5832
+430|1928|Austin 12/4 Heavy Windsor|4104
+718|1932|Austin 10|1160
+720|1972|Austin 1800|2160
+743|1962|Austin A40 Farina|2808
+821|1954|Austin A40 Somerset|4320
+483|1951|Austin A40|1360
+739|1956|Austin A30|3024
+510|1957|Austin A35|1560
+521|1958|Austin A35|2484
+570|1974|Austin Allegro 1100|1760
+729|1981|Austin Allegro HL|2754
+717|1935|Austin Ascot 12/6|2592
+803|1957|Austin Healey 100/6|19710
+719|1968|Austin Mini Cooper S|9288
+835|1986|Austin Mini Mayfair|5832
+403|1989|Austin Mini Mayfair|6588
+405|1962|Austin Mini Super De Luxe|6696
+779|1979|Austin Mini Van 95L|9396
+792|1968|Austin Mini|6480
+407|1933|Austin Seven Box Saloon|4860
+582|1937|Austin Seven|2484
+802|1961|Bedford Ca Van|14256
+463|1971|Bedford Ha Ice Cream Van|5066
+664|1981|Benelli 125 T Sport|875
+634|2018|Benelli Tornado 125|1836
+425|2005|Bentley Continental GT|6696
+813|1996|Bentley Continental R|18360
+808|1962|Bentley S2|7884
+436|2000|BMW 330CI E46 Convertible|2646
+774|2006|BMW 325CI M Sport Auto|10800
+768|1989|BMW 316I E30 Baur Cabrio|8532
+434|2001|BMW M5 E39|15228
+837|1999|BMW M3 Evolution E36|10260
+623|2005|BMW R1150 RT|4806
+825|2001|BMW Z3 2.2|6912
+769|1999|BMW Z3 M Coupe|22140
+673|1960|BSA 250|825
+650|1965|BSA 650|1512
+690|1927|BSA B27 De Luxe 249cc|2700
+652|2024|BSA Gold Star|3402
+688|1953|BSA Golden Flash 650CC|2052
+654|1962|BSA Goldstar 500CC|4320
+646|1966|BSA Spitfire|2592
+761|1947|Buick Super 8 Lhd|2160
+798|2000|Caterham 7 Classic|13608
+842|1928|Chevrolet Four Door Tourer|4752
+845|1928|Chevrolet|4320
+465|1983|Citroen 2CV6 Special|1860
+745|1987|Citroen 2CV6 Special|5616
+605|1973|Cz Sport 175|125
+823|1980|Daimler 4.2 Sovereign Auto|4212
+466|1954|Daimler Conquest|2700
+753|1982|Datsun Sunny 1.5 Dx|2160
+830|1972|Datsun 240Z|21816
+628|2014|Ducati Multistrada 1200 S Touring|2160
+772|1971|Fiat 500 Abarth Recreation Lhd|5940
+576|1966|Ford Anglia|4644
+554|1970|Ford Capri 1600 GT Xlr|9072
+734|1961|Ford Consul 375 Convertible|5184
+502|1962|Ford Consul Classic|5400
+814|1961|Ford Consul MKII 375|6480
+503|1979|Ford Cortina Ghia|3240
+428|1982|Ford Cortina GL Estate MK5|5616
+552|2002|Ford Escort 75D Van|1760
+504|1982|Ford Escort L|3780
+820|1988|Ford Escort RS Turbo|9612
+435|1996|Ford Escort SI|2268
+789|1982|Ford Escort XR3|19170
+827|1984|Ford Escort XR3I|9504
+818|1994|Ford Fiesta Finesse|7020
+454|1998|Ford Fiesta Ghia X|1360
+526|1999|Ford Fiesta LX|1360
+467|2008|Ford Fiesta ST500|2700
+500|1988|Ford Fiesta XR2|9828
+450|1991|Ford Fiesta XR2I|5400
+513|2000|Ford Focus Zetec|1260
+816|1979|Ford Granada 2.0L|9936
+773|1981|Ford Granada|5400
+716|1963|Ford Lotus Cortina Mki|9936
+530|1994|Ford Mondeo 2.0 Glx Auto Estate|1760
+475|1993|Ford Orion Ghia SI|560
+523|1992|Ford P100 Turbo Diesel|6264
+440|1952|Ford Prefect|1360
+506|1987|Ford Sierra XR4X4|5583
+534|2004|Ford Streetka Luxury|1360
+691|1932|Francis Barnett Lapwing|3240
+629|2007|Gilera Fuoco 500|1296
+675|1960|Greeves 197CC|1296
+696|1964|Greeves Sportsman|3083
+643|1993|Harley-Davidson|4212
+686|2007|Harley-Davidson Flstf Fat Boy|4320
+660|2015|Herald Classic Xf 125|675
+401|1975|Hillman Hunter G Luxe|10368
+572|1961|Hillman Super Minx|360
+556|1964|Hillman Super Minx|1060
+613|1997|Honda C90 Cub|1620
+616|1973|Honda C90|1480
+693|1966|Honda CB160|1512
+612|1975|Honda CB125|325
+663|1981|Honda CB100N|825
+606|1977|Honda CD175|125
+614|1997|Honda C90M|2808
+662|1981|Honda CM200T|425
+678|2004|Honda Crf 100F|775
+648|1980|Honda Cx 500 Deluxe|1134
+626|2012|Honda NT700VA Deauville|675
+645|1985|Honda Sabre Vf 750|575
+637|1991|Honda VFR400 NC24|1944
+619|1973|Honda Z50A Monkey|2916
+766|1966|Humber Imperial|6480
+775|1966|Jaguar 3.4 MKII|8856
+796|1962|Jaguar E-Type Series I 3.8 Fhc|45900
+402|1968|Jaguar MKII 240 Auto|10368
+431|2004|Jaguar S-Type 2.5 V6 SE Auto|1760
+494|2004|Jaguar S-Type 3.0 V6 SE Auto|860
+490|2007|Jaguar S-Type Xs 2.7 TD|1960
+460|1984|Jaguar XJ6 4.2 Auto Siii|4320
+741|1994|Jaguar XJ6 Gold Auto|2268
+543|1986|Jaguar XJ6 Sovereign 4.2 Auto|1760
+746|1992|Jaguar Xjs 4.0 Manual|5508
+497|1991|Jaguar Xjs 5.3 V12 Auto Convertible|11448
+727|1997|Jaguar XK8 4.0 Convertible|3888
+455|2001|Jaguar XK8 4.0 Convertible|2268
+801|1956|Jaguar XK140 Fhc|34000
+644|1990|Kawasaki EN500|1026
+640|1987|Kawasaki GPZ600R|625
+633|1986|Kawasaki KE100|1134
+635|2011|Kawasaki LX 125 C|625
+656|1979|Kawasaki Z1000|3024
+670|1996|Lambretta GP150|3780
+672|1965|Lambretta Li|3456
+831|1965|Lancia Flavia Coupe|7560
+738|1972|Land Rover 88in Series Iii|11556
+737|2009|Land Rover Defender 90 County|17496
+733|1986|Land Rover Defender 110 Ffr Hard Top|3888
+541|2001|Land Rover Defender 110|10152
+799|1955|Land Rover Series I Fire Engine & Trailer|18360
+817|1956|Land Rover Series I|17280
+767|1959|Land Rover Series II SWB|2376
+571|1966|Land Rover Series Iia SWB|1360
+560|1966|Lincoln Continental|17928
+567|1973|Lotus Elan 2+2 130|760
+411|1992|Lotus Elan SE Turbo|5940
+829|1996|Lotus Esprit V8|29500
+748|2001|Maserati 3200 GT|5940
+694|1962|Matchless G12 650 Csr|2160
+651|1954|Matchless G80S|1728
+469|2007|Mazda MX-5 Sport|3672
+755|2007|Mazda Scrum Pop-Top Camper|8000
+557|1992|Mercedes 600 Sel Auto|5616
+585|1985|Mercedes 280CE Auto|1460
+579|1982|Mercedes 280CE|1660
+487|2002|Mercedes CL500 Auto|960
+515|1999|Mercedes CLK 320 Elegance Auto|960
+555|2007|Mercedes CLK350 Avantgarde Auto|3888
+584|1981|Mercedes 300D Auto|660
+446|1990|Mercedes 190E 2.6 Auto|5400
+751|1995|Mercedes E220 Cabriolet|7884
+519|1981|Mercedes 230E|3240
+477|1995|Mercedes E300D Estate Auto|860
+826|1972|Mercedes 350SL R107|7560
+574|1979|Mercedes 450SE Auto|3672
+562|1989|Mercedes 500SEC Auto|7344
+520|1999|Mercedes SLK 230 Kompressor Auto|1960
+484|2007|Mercedes SLK200 Kompressor|1560
+456|1991|Mercedes 230CE W124 Auto|4644
+788|1956|MG A Roadster|15120
+418|1972|MG B GT|6048
+516|1975|MG B GT|1060
+457|1981|MG B GT|2700
+421|1967|MG B Roadster|5940
+722|1970|MG B Roadster|3564
+787|1970|MG B Roadster|6156
+843|1970|MG B Roadster|3780
+754|1975|MG B Roadster|2700
+724|1978|MG B Roadster|3024
+443|1982|MG B Roadster|3888
+744|2001|MG F Freestyle|2592
+573|1954|MG Magnette Za|510
+409|1977|MG Midget 1500|3672
+404|1966|MG Midget|3564
+569|1966|MG Midget|660
+439|1971|MG Midget|3024
+408|1953|MG TD|7128
+514|2005|MG TF Spark 115|1460
+786|1954|MG TF|17010
+507|2004|MG TF|1560
+459|2004|MG ZT Estate|2268
+776|2022|Morgan 3 Wheeler Super Trio|24016
+725|1974|Morris 1800 Saloon|3348
+558|1966|Morris Fg Truck|5832
+414|1975|Morris Marina Pilgrim Bulldog|2060
+750|1986|Morris Mini|3672
+563|1964|Morris Minor 1000|1060
+527|1958|Morris Minor Traveller|2592
+669|1962|Moto Guzzi Galletto|825
+508|1987|Nissan Micra 1.0L|3348
+464|2001|Nissan Navara Double Cab|6480
+542|1992|Nissan Patrol Ht Diesel|1960
+810|2006|Nissan 350Z GT|16632
+424|2003|Nissan 350Z|6588
+740|1984|Nissan 300ZX Turbo|6210
+649|1960|Norton Model 50|3024
+415|1979|Opel Kadett C|6642
+522|2000|Peugeot 306 Cabriolet S 16V|1660
+417|1990|Peugeot 205 Cj Junior|1960
+537|1999|Peugeot 206 GTI|2060
+437|1982|Peugeot 505|2060
+815|1999|Plymouth Prowler Lhd|27540
+505|2001|Porsche 911 996 Carrera 4|13824
+805|2005|Porsche 911 Carrera 4S Auto|21168
+423|2001|Porsche 911 Carrera 4|9720
+723|1965|Porsche 912 Lhd|25920
+838|1984|Porsche 928 S Auto|11340
+791|2003|Porsche 911 Targa Tiptronic S|16308
+491|2003|Porsche Boxster 3.2 S|4860
+822|2006|Porsche Boxster 3.4S|8316
+442|1992|Racecorp LA1|3240
+742|1994|Range Rover Classic Lse|8316
+493|2001|Range Rover P38 2.5 Dhse Auto|1760
+731|2001|Range Rover Vogue Auto|860
+736|2011|Range Rover Vogue SE TDV8|5184
+449|1995|Renault 19 Executive 16V|1760
+578|1982|Renault 4 Gtl|1460
+470|1989|Renault 5 Gts|2160
+499|2003|Renault Clio 172 Cup|4320
+800|1995|Renault Clio Williams 3|13824
+777|1989|Renault Gta V6|9288
+780|1968|Riley Kestrel MKII|5292
+760|1983|Rolls-Royce Silver Spirit|4104
+811|1979|Rolls-Royce Silver Shadow II|9720
+473|2004|Rover 75 Cdti Connoisseur Estate|2700
+462|2004|Rover 75 Connoisseur 1.8 SE|1960
+524|2002|Rover 75 Connoisseur Tourer|1260
+492|2003|Rover 75 Connoisseur|660
+452|1998|Rover 623 Gsi Auto|860
+498|1971|Rover P6 3500 Auto|2592
+538|1972|Rover P6 2000 SC|2160
+809|1982|Rover SD1 2300S Auto|6750
+659|1995|Royal Enfield Bullet 350|775
+657|2019|Royal Enfield Interceptor 650|2376
+438|1972|Saab 95 Estate|2160
+528|2000|Saab 9-3 SE Convertible|860
+447|2004|Saab 9-3 Vector Convertible|2484
+441|1991|Saab 900I 16V Convertible|1660
+539|1998|Skoda Felicia Lxi|510
+461|1952|Standard Vanguard|4536
+565|1964|Sunbeam Alpine Series Iv GT|2700
+797|1954|Sunbeam Alpine|20520
+618|1983|Suzuki CL50|825
+433|2000|Suzuki Every Mini-Van|3888
+474|2002|Suzuki Grand Vitara XL7|3780
+658|1975|Suzuki GT250 Ram Air|2160
+581|1993|Suzuki Sj Samurai Sport|1160
+666|1970|Suzuki TC120|2052
+472|1950|Talbot Sunbeam 80|1060
+824|1990|Toyota Celica Gt-Four Turbo|7290
+735|1992|Toyota Hilux 4X4 Diesel|7830
+517|1983|Toyota Hilux|12096
+759|2001|Toyota Soarer|4752
+806|1989|Toyota Supra 3.0 Manual|13392
+730|1973|Triumph 2000|1760
+695|1968|Triumph Bonneville|4644
+458|1972|Triumph GT6|3024
+771|1973|Triumph GT6|11232
+422|1970|Triumph Herald 13/60|2484
+812|1976|Triumph Stag Auto|15012
+577|1971|Triumph Stag|860
+655|1952|Triumph Thunderbird 650CC|3132
+697|1955|Triumph Tiger 110 650CC|3348
+665|1959|Triumph Tiger Cub|1188
+721|1971|Triumph TR6 150BHP|3996
+509|1980|Triumph TR7 Convertible|1060
+419|1982|Triumph TR7 Convertible|8640
+784|1975|Triumph TR6|13770
+819|1976|Triumph TR6|10368
+420|1968|Triumph Vitesse 2.0 Convertible|4500
+783|1969|Triumph Vitesse MKII|14310
+468|1971|Triumph Vitesse|3240
+568|1962|Tvr Grantura MKII A|3456
+752|1990|Tvr S3|2376
+426|1991|Tvr S3|4050
+410|1969|Tvr Vixen|13824
+478|2015|Vauxhall Astra Design Cdti|3564
+529|1997|Vauxhall Calibra V6|660
+536|1983|Vauxhall Carlton S|2700
+451|2000|Vauxhall Corsa Envoy 16V Auto|860
+687|1961|Velocette Venom 500CC|3348
+412|1963|Volkswagen Beach Buggy|7020
+785|1968|Volkswagen Beach Buggy|7668
+413|1971|Volkswagen Beetle 1300|4968
+726|2000|Volkswagen Beetle Pick Up|5292
+732|1995|Volkswagen Corrado VR6|5076
+545|1988|Volkswagen Golf Cabrio GTI|7128
+575|1991|Volkswagen Polo CL|360
+471|1993|Volkswagen Polo Coupe Genesis|2592
+632|1981|Yamaha DT175|3456
+681|1973|Yamaha FS1E|3132
+682|1974|Yamaha FS1E|4536
+683|1976|Yamaha FS1E|4860
+680|1990|Yamaha FS1E|2700
+617|1982|Yamaha QT50|525
+685|1990|Yamaha Vmax 1200|3132
+661|1980|Yamaha XS650|675
+653||Triumph Trident 150|2268`},
+{sale:'2026-04c',house:'Anglia Car Auctions',fees:'inc',name:'April 2026 Classic Cars',url:'https://angliacarauctions.co.uk/results/Classic/2752-11-Apr-2026',lots:`
+666|1956|AJS Cs 500|3888
+627|2015|AJS Dd 125|1080
+440|2001|Alfa Romeo Spider|3240
+646|2005|Aprilia Rsv Mille R Factory|3024
+763|2007|Aston Martin V8 Vantage|27000
+529|1995|Audi 80 Quattro|1860
+534|2002|Audi A3 1.6 SE Auto|1060
+501|2002|Audi A3 1.6 Sport|1560
+427|2006|Audi A4 Dtm Quattro|7452
+411|1936|Austin 10 Sherborne|3888
+702|1928|Austin 12/4 Tourer|7452
+773|1933|Austin 10/4|5184
+494|1959|Austin A35 Saloon|1860
+486|1979|Austin Allegro 1500 Sdl|5076
+485|1975|Austin Allegro 1500 Special|1860
+703|1973|Austin Maxi 1500|1660
+470|1981|Austin Maxi 2|1160
+792|1979|Austin Mini City|6480
+776|1964|Austin Mini Cooper|15333
+416|1990|Austin Mini Thirty|6480
+797|1937|Austin Seven Special|4212
+496|1973|Bedford Pick-Up|5458
+436|2004|Bentley Continental GT Auto|7884
+814|2006|Bentley Continental Gtc Auto|18916
+407|1988|Bentley Mulsanne S|8964
+793|1960|Bentley S2|34560
+491|1991|Bentley Turbo R Auto|7344
+805|1996|Bentley Turbo R LWB|10000
+537|2003|BMW 325CI E46 Auto|1560
+539|2004|BMW 645CI Auto|2700
+535|2004|BMW 318CI SE Auto Convertible|1060
+420|1985|BMW 635CSI E24|14256
+459|1998|BMW 735I Auto|3888
+541|2004|BMW 318I Convertible Auto|2808
+747|1990|BMW 325I E30 Convertible|13608
+422|1990|BMW 316I E30|6696
+511|2002|BMW 535I Sport Auto|3672
+601|2008|BMW R1200 R|3024
+449|1998|BMW Z3 2.8|4320
+517|1998|BMW Z3 1.9|4212
+625|1960|BSA A7 And Sidecar|3564
+675|1960|BSA A7 Shooting Star|4212
+681|1949|BSA ZB32 Gold Star|4752
+561|1978|Cadillac Seville Elegant|2376
+707|1950|Chevrolet Deluxe Convertible Lhd|1660
+785|1949|Chevrolet Pick-Up Lhd|22375
+415|1929|Citroen AC4 Torpedo|6156
+553|1996|Citroen C15 Diesel Lhd|410
+754|1987|Citroen 2CV6 Dolly|8964
+456|2003|Citroen Saxo Vtr|4968
+560|1980|Crompton Leyland Milk Float|3456
+774|2024|Daihatsu Hi-Jet 4WD|11880
+771|1966|Daimler V8 250|15984
+555|1969|Daimler V8 250|3672
+782|1973|Datsun 240Z Lhd|20833
+432|1979|Datsun 280ZX Auto|7236
+649|1997|Ducati 900 SL Superlight|5184
+628|1970|Ducati Mkiii 250|2916
+634|1922|Excelsior Lightweight 147CC|2383
+417|1988|Fiat 126 Bis|4860
+701|1972|Fiat 500|7128
+412|1971|Fiat 500L Lhd|6480
+708|1993|Fiat Panda 1000 Clx|2160
+516|1987|Fiat Panda Sisley 4X4|4320
+421|1967|Fiat 1100R Lhd|5832
+558|1983|Ford Capri S|1760
+743|1973|Ford Cortina 1600 GT|12096
+414|1973|Ford Cortina 1600 L|15336
+533|2000|Ford Cougar 2.5 V6|1160
+401|1988|Ford Escort 1.6 GL|7128
+808|1989|Ford Escort 1.6I Cabriolet|10584
+435|1985|Ford Escort L|3456
+540|1994|Ford Escort LX I|1860
+768|1982|Ford Escort RS 1600I|16632
+799|1979|Ford Escort RS2000 MKII|31590
+472|2001|Ford Escort Van 55D|1960
+705|1978|Ford Escort Van MKII|14904
+505|1993|Ford Escort XR3I Cabriolet|3240
+714|1989|Ford Fiesta Festival|4860
+477|1997|Ford Fiesta Ghia X Auto|2484
+751|1994|Ford Fiesta RS1800|8856
+467|1999|Ford Fiesta Zetec|1760
+706|1918|Ford Model T Coupe|8856
+507|1993|Ford Mondeo 2.0 Ghia|1960
+489|2015|Ford Mondeo Style Tdci Estate|2700
+487|2006|Ford Mustang V8 Roush Supercharged|15120
+419|1991|Ford Orion Ghia I|4320
+800|1955|Ford Popular Special|2268
+802|1954|Ford Popular|3456
+482|1996|Ford Probe 16V|2808
+790|1991|Ford Sierra Sapphire RS Cosworth 4X4|27270
+810|1991|Ford Sierra Sapphire RS Cosworth 4X4|23490
+454|2006|Ford Streetka Winter|710
+480|1961|Ford Thames Pick-Up|6912
+493|1972|Ford Transit Pick-Up|6372
+723|1963|Fordson Super Dexta Tractor|4644
+631|1964|Greeves Silverstone|3888
+542|1972|Hillman Hunter Saloon|1860
+526|1955|Hillman Minx MK Viii|3024
+497|1995|Honda Accord ES Coupe|760
+622|2005|Honda Anf 125|1944
+609|2001|Honda C90|1620
+652|2002|Honda CB600|975
+604|1982|Honda CB750K|2484
+648|1991|Honda Cbr 400|2808
+639|1997|Honda Cbr 600F|1296
+645|1996|Honda Cbr Fireblade 900CC|2376
+739|1999|Honda Civic VTI-S|5508
+820|1998|Honda Integra Type R DC2|9288
+465|2004|Honda Mobilio Spike|1760
+612|1982|Honda Motocompo|4536
+659|1985|Honda Ns 400 R|7776
+647|1997|Honda Rvf 400|4860
+520|2004|Honda S2000|9828
+680|1975|Honda SS50|3780
+664|1974|Honda XL100|2268
+617|1980|Honda XL185|775
+615|1987|Honda XL250|1728
+463|1966|Humber Hawk|2916
+621|2002|Italjet 125CC|1620
+669|1971|Izh Jupiter 2|1080
+545|1965|Jaguar 3.8 S-Type|1060
+409|1969|Jaguar 240|8640
+780|1973|Jaguar E-Type Series 3 V12 2+2 Auto|53000
+758|1970|Jaguar E-Type Sii 4.2 2+2|28620
+502|1998|Jaguar Sovereign 4.0 V8 Auto|2160
+527|2006|Jaguar S-Type Xs 3.0 Auto|3564
+532|1998|Jaguar XJ8 3.2 Auto|1560
+819|1998|Jaguar XJ8 Auto|7668
+787|1985|Jaguar XJ6 Siii 3.4 Auto|9288
+817|2009|Jaguar XJ Sovereign V6 TD Auto|11124
+462|2003|Jaguar XJ8 V8 SE Auto|2592
+515|2003|Jaguar Xjr V8 Auto|5184
+492|2003|Jaguar Xjr V8 S/C Auto|5292
+818|1991|Jaguar XJ-S LE Mans Edition|9936
+777|2006|Jaguar XK 4.2 Auto Convertible|10908
+552|1998|Jaguar XK8 Coupe Auto|560
+772|1959|Jaguar XK150 Fhc|48600
+812|2009|Jaguar Xkr 4.2 Supercharged Auto|18792
+525|2007|Jaguar Xkr 4.2 Supercharged|10476
+546|2002|Jaguar Xkr 100|2268
+624|1957|James Trials Bike|2754
+473|2000|Jeep Cherokee 2.5|2808
+673|1989|Kawasaki EL250|875
+660|1987|Kawasaki Gpx 750R|1620
+607|1977|Kawasaki Kh 250 B2|2375
+662|1978|Kawasaki Kh 250 B3|1512
+677|1975|Kawasaki KH400|4968
+614|1993|Kawasaki KLR250|1188
+640|1989|Kawasaki Zx 750|3672
+656|1999|Kawasaki ZX600|2052
+608|1956|Lambretta LD150|3348
+550|1963|Lancia Flavia|2160
+727|1993|Land Rover 110 Snatch|8100
+721|1993|Land Rover Hybrid|4536
+732|2013|Land Rover Defender 90 Hard Top|15660
+464|1996|Land Rover Defender 90 TDI|6696
+479|1993|Land Rover Defender 90 Truck Cab|4536
+742|2007|Land Rover Defender 110|25920
+724|2009|Land Rover Defender 90|13824
+716|1989|Land Rover One Ten County D Turbo|4320
+565|1965|Land Rover Series 2A|1860
+430|1963|Land Rover Series Iia|10476
+650|2000|Laverda 750S|2484
+711|1950|Lea Francis 4-LIGHT Saloon|3348
+667|2013|Lexmoto Arrow 125|275
+619|2018|Lexmoto Fmr 125|525
+761|1977|Leyland Princess 1800 HL|5400
+478|2009|London Taxi Auto|1860
+796|1994|Lotus Elan S2|6804
+731|1991|Lotus Elan SE Turbo|6480
+730|2002|Lotus Elise|11232
+620|2001|Malaguti Yesterday|1134
+446|1994|Mazda MX-5|3132
+741|2001|Mazda MX-5|5292
+548|2005|Mazda MX-5|960
+453|1990|Mercedes 500 SL R129|8640
+466|2002|Mercedes SLK 320|4104
+725|1980|Mercedes 230C Coupe Auto|3888
+521|1988|Mercedes 300CE Auto|6588
+518|2001|Mercedes CLK 320 Elegance Auto|1460
+536|2000|Mercedes CLK230 Kompressor Auto|1460
+402|1982|Mercedes 240D W123|10908
+734|1995|Mercedes E220 Auto|3456
+762|2005|Mercedes G-Wagon AMG|34020
+461|1987|Mercedes 420SEL Auto|5184
+433|1991|Mercedes 300SL R129 Auto|9396
+500|2002|Mercedes SLK 230 Kompressor Auto|2484
+759|1960|MG A Coupe|14040
+554|1973|MG B GT|1160
+803|1974|MG B GT V8|7344
+410|1968|MG B GT|7560
+405|1972|MG B GT|4104
+822|1964|MG B Roadster|10800
+778|1972|MG B Roadster|11448
+713|1974|MG B Roadster|4644
+811|1978|MG B Roadster|5184
+748|1980|MG B Roadster|5616
+538|2001|MG F Steptronic|1360
+452|2002|MG F Steptronic|1860
+484|1958|MG Magnette|5616
+425|1980|MG Midget 1500|5292
+804|1994|MG RV8|15984
+704|1935|MG Ta|4536
+745|1947|MG TC|14688
+794|1954|MG TF|12312
+408|2004|MG Zr 160|8208
+737|2001|MG ZS 180|2160
+753|2012|Mini Cooper|9720
+549|1998|Mitsubishi Lancer EVO V Gsr|2376
+557|1972|Morris 6 Cwt Van|1960
+709|1937|Morris 12 Hp|4212
+447|1968|Morris 1100 MKII|3240
+437|1936|Morris 10|4536
+717|1969|Morris Ld|2592
+755|1974|Morris Marina 1300 Van|9720
+740|1971|Morris Minor Police Car|3564
+429|1948|Morris Y Van|6480
+498|1991|Nissan Bluebird Executive I|2808
+458|1989|Nissan Bluebird Lxd Diesel|1860
+481|1990|Nissan S-Cargo|3348
+770|1994|Nissan Skyline R33 GT-ST|20520
+637|1962|Norman Nippy Moped|825
+750|1991|Peugeot 205 1.6 GTI|9720
+795|1973|Peugeot 304 Convertible|4428
+733|1994|Peugeot 106 Rallye|5832
+531|2011|Peugeot 308 Sport Cc Hdi|1960
+768A|1979|Porsche 911 930 Turbo|84510
+509|1983|Porsche 944 Auto|3024
+809|1989|Porsche 928 S4 Auto|8856
+791|1989|Porsche 928 S4 Auto|9933
+457|1987|Porsche 944 S|4860
+744|2008|Porsche Boxster S 2.7 Tiptronic|10368
+495|1997|Porsche Boxster|3564
+439|1988|Porsche 944 S|5832
+618|1962|Raleigh Roma|775
+633|1964|Raleigh Runabout|1188
+547|2009|Range Rover Sport HSE TDV6 Auto|1010
+499|2003|Range Rover Vogue V8 Auto|2808
+474|1991|Range Rover Vogue Turbo D|2060
+471|2004|Range Rover Vogue V8 Auto|3240
+450|1995|Reliant Robin LX|2592
+715|1985|Reliant Scimitar SS1|2700
+424|1990|Renault 5 TR|4104
+806|1952|Riley Rme 1.5 Saloon|7668
+406|1988|Rolls-Royce Silver Spirit|4536
+735|1998|Rover 216 Cabriolet|2060
+513|2001|Rover 75 Connoisseur Auto|710
+528|2005|Rover 75 Connoisseur SE Tourer|4428
+475|2003|Rover 25 Impression S3|1260
+530|2001|Rover 25 Ixl Stepspeed|2160
+413|1968|Rover 3.5 Coupe|11016
+783|1993|Rover Maestro Clubman|2808
+757|1997|Rover Mini Cooper|9612
+752|1992|Rover Mini Era Turbo|20520
+788|1998|Rover Mini Paul Smith|10584
+451|1968|Rover P6 2000 SC|2700
+431|1939|Rover P2 Coupe|7258
+665|1959|Royal Enfield Crusader Sports|775
+781|2011|Saab 9-3 Aero Carlsson Auto|18360
+736|1993|Skoda Favorit Lxi Estate|760
+445|1938|Standard Flying 9|1560
+562|2003|Subaru Impreza Gx AWD|1360
+468|1997|Subaru Legacy Gtb|5076
+423|1993|Subaru Vivio|7992
+683|1935|Sunbeam 16|2484
+682|1938|Sunbeam A23 250cc|1188
+765|1964|Sunbeam Alpine Mkiv GT|10584
+602|1997|Suzuki Bandit Gsf 1200|1728
+610|1983|Suzuki CL50|725
+663|2003|Suzuki Gsf 600|875
+661|2001|Suzuki Gsf 600|775
+644|1990|Suzuki Gsx 750F|1404
+643|1997|Suzuki Gsxr 600|2592
+653|1986|Suzuki Gsxr 1100|3240
+657|1989|Suzuki Gsxr 400|1728
+658|1990|Suzuki Gsxr 400|2808
+655|2000|Suzuki GSX-R750|2268
+651|1986|Suzuki RG400|7560
+563|1986|Suzuki SJ413|9612
+629|1967|Suzuki T20 Super 6|2376
+789|1961|Thames 400E|18576
+726|1966|Toyota Corona RT40|4104
+722|2011|Toyota Fj Cruiser Auto|17712
+784|1979|Toyota Hiace Rio|6372
+720|1998|Toyota Hilux 2.4 Turbo 4WD|19440
+815|1982|Toyota Land Cruiser|22140
+508|2003|Toyota Will Cypha|2160
+426|1982|Triumph Acclaim Hls|4752
+606|1970|Triumph Bonneville T120|5940
+718|1978|Triumph Dolomite 1500 HL|2268
+712|1973|Triumph GT6|9936
+544|1968|Triumph Herald Saloon|660
+523|1972|Triumph Spitfire MK Iv 1300|3348
+403|1974|Triumph Stag Auto|12096
+551|1971|Triumph Stag|1360
+490|1974|Triumph Stag|10152
+448|1980|Triumph TR7 Convertible|2484
+749|1967|Triumph TR250|29592
+766|1969|Triumph TR6|25650
+746|1959|Triumph TR3A|12594.67
+779|1965|Triumph TR4A|16308
+438|1967|Vanden Plas Princess Limousine|4590
+455|1989|Vauxhall Astra Convertible|1160
+418|1991|Vauxhall Astra GTE|6048
+404|1992|Vauxhall Cavalier Auto|3780
+506|2000|Vauxhall Corsa GLS 16V|660
+442|1962|Vauxhall Cresta Pa|5832
+671|1961|Velocette Venom|4752
+611|1976|Vespa Super 150|1458
+460|1973|Volkswagen Beetle 1300|1160
+522|2000|Volkswagen Beetle|1060
+514|2001|Volkswagen Golf Cabriolet|610
+519|2001|Volkswagen Golf GTI|4104
+738|1988|Volkswagen Golf MKII Lhd|2808
+443|2003|Volkswagen Golf V6 4MOTION|3672
+816|2014|Volkswagen Transporter T28 Highline|27000
+678|1974|Yamaha FS1E|8316
+672|1975|Yamaha FS1E|3564
+676|1976|Yamaha FS1E|4860
+654|1989|Yamaha Fzr 1000|1512
+641|1990|Yamaha Fzr 1000|1404
+642|1995|Yamaha Fzr 600|1404
+679|1977|Yamaha RD400|8208
+623|1988|Yamaha TZR125|975
+616|1989|Yamaha Xt 225 Serow|1944
+674|1997|Yamaha YB1|3672
+764||Caterham Super Sprint|11772`},
+{sale:'2026-01',house:'Anglia Car Auctions',fees:'inc',name:'January 2026 Classic Cars',url:'https://angliacarauctions.co.uk/results/Classic/2741-31-Jan-2026',lots:`
+589|1962|AJS Model 31|2268
+635|2007|Alfa Romeo 147 Collezione|2268
+452|2000|Alfa Romeo Spider Lusso T-Spark 16V|3240
+592|1954|Ariel Red Hunter|975
+705|1951|Armstrong Siddeley Whitley 18HP Limousine|4104
+716|2007|Aston Martin V8 Vantage Roadster|22140
+683|2005|Aston Martin Vantage V8|25056
+627|1999|Audi 2.6 Cabriolet Final Edition|3024
+440|2007|Audi RS4 Quattro|10152
+658|2014|Audi RS6 Tfsi V8 Quattro Auto|29160
+723|2008|Audi S6 V10 Auto Estate|8640
+460|2007|Audi TT 3.2 V6 Quattro Convertible|5400
+532|1999|Audi TT Quattro 225 BHP|760
+625|1956|Austin A40 Countryman|2268
+413|1961|Austin A40 Farina|6804
+728|1955|Austin A135 Princess Limousine|7452
+607|1959|Austin Healey Frogeye Sprite|2916
+500|1979|Austin Morris Mini 850 Pick-Up|1860
+409|1962|Austin Seven Mini|8640
+616|1969|Bedford Pick-Up|5292
+670|2008|Bentley Arnage T Auto|17280
+465|1992|Bentley Mulsanne S|2916
+684|1991|Bentley Turbo R Auto|13176
+495|2003|BMW 318CI Sport Convertible|4320
+490|2003|BMW 330CI Sport Convertible Auto|3888
+537|1990|BMW 320I E30 Convertible|4644
+599|1979|BMW R100 S|9180
+602|1934|Buick Series 50 Saloon|6588
+695|1973|Chevrolet Corvette Stingray Lhd|14472
+412|1990|Citroen BX17 Tzd Diesel Turbo|3672
+724|1972|Citroen DS20 Lhd|9720
+618|1937|Commer Light Van|3888
+555|1952|Corgi|1566
+543|1999|Daimler Super V8 Auto|1360
+693|2005|Dodge Ram SRT-10 Lhd|29666
+595|1997|Ducati 748 Sps|6804
+679|1989|Ferrari 328 Gtb|124200
+680|1998|Ferrari F355 F1 Berlinetta|151200
+443|1998|Fiat Coupe 20V|2700
+415|1972|Fiat 500F|7344
+691|1970|Fiat 500L Lhd|7776
+717|1972|Fiat 500L|7992
+427|1979|Fiat X1/9|3996
+406|1984|Ford Capri 2.0S|6804
+515|1970|Ford Cortina 1600E MKII|5076
+433|1970|Ford Cortina 1600E|5400
+462|2002|Ford Escort 55D Van|810
+522|1991|Ford Escort 1.6I Cabriolet|760
+482|1996|Ford Escort Calypso Cabriolet|1560
+666|1994|Ford Escort RS Cosworth Monte Carlo|64260
+444|1993|Ford Fiesta Freestyle|1560
+710|2000|Ford Fiesta LX|3888
+629|1999|Ford Focus 1.8 Ghia|2268
+540|2000|Ford Focus 1.8 Zetec|710
+700|2015|Ford Focus ST-3 Turbo|10908
+720|1944|Ford Gpw Jeep Lhd|19710
+405|1975|Ford Granada 3.0 Auto Coupe|9180
+483|1993|Ford Granada 2.0 Scorpio Auto|2060
+526|2006|Ford Ka Design|660
+686|1966|Ford Lotus Cortina|35000
+703|1926|Ford Model T Runabout Lhd|7668
+646|1995|Ford Mondeo Ghia 24V Auto|1460
+688|1992|Ford P100 Turbo Diesel Pick-Up|13608
+647|1956|Ford Prefect Saloon|1960
+531|2000|Ford Puma Millennium|560
+631|2001|Ford Puma|1660
+514|1985|Ford Sierra Ghia|1860
+656|1985|Ford Sierra XR4I|11988
+642|2006|Ford Streetka Ice|1860
+706|1974|Ford Transit Mki Pick-Up|15984
+612|1964|Ford Zodiac Mkiii|4320
+601|1958|Heinkel Trojan|8100
+668|1936|Hillman Minx|4752
+498|1961|Hillman Minx|410
+572|1996|Honda C90|1728
+585|1987|Honda CB125 TD|275
+582|1979|Honda CD185 Benly|1620
+576|1974|Honda CD175|2808
+573|1999|Honda C90M|2268
+575|1980|Honda CR250 Elsinore|3024
+563|1997|Honda Joker|800
+480|1961|Humber Super Snipe Series Iii|8856
+673|1923|Hupmobile R11 Tourer Lhd|7344
+665|1961|Jaguar 3.8 MKII|16200
+609|1967|Jaguar E-Type Series I 4.2 Roadster|39744
+696|1968|Jaguar E-Type Series I 2+2 Lhd|27540
+402|1969|Jaguar 420G Mkx|6048
+643|1970|Jaguar 420G|2808
+614|1964|Jaguar MKII 3.8|14256
+641|2004|Jaguar S-Type V6 SE Auto|760
+457|1998|Jaguar Xjr V8 Auto|1860
+654|1995|Jaguar XJ-S 4.0 Convertible Auto|12852
+430|1986|Jaguar XJ-S 5.3 He Convertible Auto|2160
+432|2007|Jaguar XK 4.2 Auto|4860
+632|1999|Jaguar XK8 4.0 Convertible Auto|1560
+525|1998|Jaguar XK8 Coupe Auto|1660
+636|1998|Jaguar Xkr 4.0 Auto|3348
+644|1999|Jaguar Xkr 4.0 Auto|1960
+708|2006|Jaguar Xkr 4.2 Coupe|18792
+626|1998|Jeep Cherokee 4.0 Limited Auto|3132
+605|1973|Jensen Interceptor Mkiii|16956
+594|2001|Kawasaki ZX1200|3456
+565|1961|Lambretta Li 125|4104
+569|1967|Lambretta LI150|4590
+505|1972|Lancia Flavia Coupe|3348
+694|1987|Land Rover Defender 90 3.5 V8|16200
+615|2016|Land Rover Defender 110 High Capacity TD|20520
+671|1988|Land Rover Defender 110|12744
+519|1996|Land Rover Discovery 300TDI Auto|4968
+709|1998|Land Rover Freelander Xe Di|6264
+659|1968|Land Rover Series Iia 109 LWB|21600
+468|2002|Lexus SC430 Auto|3888
+481|1985|Lotus Eclat Excel|7020
+429|1999|Maserati 3200 GT|6588
+467|2008|Mazda RX-8|3240
+622|1993|Mercedes 220 Ce Auto|1860
+448|1988|Mercedes 300 SE W126 Auto|4968
+699|1989|Mercedes 420 Sec Auto|8100
+512|1989|Mercedes 300 Te 4MATIC|810
+521|2003|Mercedes CL500 Auto|1760
+527|1999|Mercedes C200 Sport Auto|610
+701|1992|Mercedes 300CE-24 Auto|6372
+438|2001|Mercedes CL600 Auto|4320
+478|2000|Mercedes CLK 230 Kompressor Auto|2268
+640|1999|Mercedes CLK230 Avantgarde Convertible Auto|1560
+407|2008|Mercedes CLK 200K Elegance Convertible Auto|5400
+434|1990|Mercedes 190E 2.0 Auto|7128
+546|1999|Mercedes E55 AMG Auto|1760
+450|1989|Mercedes 190E Auto|4860
+414|1992|Mercedes 190E Auto|5508
+637|1997|Mercedes E200 Auto|760
+431|1961|Mercedes Ponton 180B|7020
+454|1983|Mercedes 280 SL R107 Auto|6480
+638|1998|Mercedes S320 Auto|860
+485|2002|Mercedes S500 Auto|1010
+491|2004|Mercedes SL 350 Auto|2010
+466|1992|Mercedes 300SL-24 Auto|5076
+639|1990|Mercedes 300SL-24 R129 Auto|7128
+441|1991|Mercedes 300SL-24 R129 Auto|6804
+484|1998|Mercedes SLK 230 Kompressor Auto|760
+451|1999|Mercedes SLK 230 Kompressor Auto|1410
+423|1998|Mercedes SLK 230 Kompressor|3240
+613|2007|Mercedes SLK280 Auto|1560
+651|1981|Mercedes 300 Gd G-Wagon|9936
+493|1972|MG B GT|1860
+610|1963|MG B Roadster|18792
+411|1972|MG Midget|4536
+669|2003|MG SV X-Power|42120
+634|2004|MG TF|1560
+477|2001|Mini Cooper|1060
+463|1997|Mitsubishi Shogun GLS V6 SWB Auto|4104
+653|1970|Morris 6 Cwt Van|15228
+721|1934|Morris 10/6 Saloon|4644
+722|1936|Morris Eight|5400
+436|1956|Morris Isis Series I|3780
+425|1956|Morris Isis Series I|3888
+424|1967|Morris Minor 1000 Traveller|6372
+403|1969|Morris Minor 1000 Traveller|4104
+455|1954|Morris Minor Split-Screen Saloon|3780
+509|1965|Morris Minor Van|6000
+597|1991|Moto Guzzi California II|925
+528|1991|Nissan Figaro 1.0 Auto|1360
+523|1998|Nissan Primera GT|560
+598|1990|Norton Commander P53 Rotary|3240
+611|1972|NSU 1200C|6588
+501|1963|NSU Prinz 4|260
+645|1993|Peugeot 309 GL Auto|1960
+459|1992|Peugeot 205 Style Diesel|2268
+617|1997|Peugeot 106 Xnd|1160
+404|1998|Peugeot 106 Xr Quicksilver|4860
+562|2004|Piaggio Vespa ET4|525
+678|2011|Porsche 911 997 Turbo S|56160
+707|2002|Porsche 911 Carrera 2 Tiptronic|12096
+445|1990|Porsche 944 S2 Cabrio|4428
+453|1990|Porsche 944 S2|8532
+474|1993|Range Rover Classic Vogue SE Auto|7560
+681|1994|Range Rover Lse 4.2 V8 Auto 756 Miles|119880
+488|2004|Range Rover Vogue TD6 Auto|3888
+469|2007|Range Rover Vogue TDV8 Auto|4320
+464|2002|Range Rover Vogue V8 Auto|5832
+502|1968|Renault 4|210
+544|1996|Renault Clio Rsi|1560
+534|1991|Renault Clio RT Auto|510
+420|1966|Renault Gordini Dauphine|9288
+497|2001|Renault Grand Espace Initiale V6 Auto|1960
+603|1935|Rolls-Royce 20/25|17496
+676|1959|Rolls-Royce Silver Cloud I|26136
+698|1971|Rolls-Royce Silver Shadow I|15336
+604|1973|Rolls-Royce Silver Shadow I|11448
+542|1985|Rolls-Royce Silver Spirit|3996
+624|2002|Rover 75 2.5 Connoisseur Tourer|4536
+442|1998|Rover 216 Coupe|2808
+628|2000|Rover 45 Ixs 16V|1960
+499|1985|Rover 216 S|260
+689|1938|Rover 10 Saloon|4212
+685|2005|Rover 75 V8 Connoisseur SE|12960
+476|2002|Rover 25 16V|760
+518|1997|Rover 820 Vitesse Sport|560
+529|1997|Rover 618I|560
+690|1996|Rover Mini Equinox|7128
+456|1995|Rover Mini Sprite|4860
+677|1950|Rover P4 75 Cyclops|5616
+421|1962|Rover P5 Saloon|4644
+621|2000|Saab 9-5 SE Auto|4752
+492|1996|Saab 900 SE Turbo|760
+620|2001|Saab 9-3 SE Turbo|2592
+725|1973|Saab 96 V4|6696
+486|1992|Saab 900 Xs|1260
+510|1990|Saab 900S 16V|660
+507|1966|Seat 600D Lhd|1460
+535|2006|Smart Fortwo Brabus Auto|3024
+711|1954|Standard Ten Saloon|2916
+504|1994|Subaru 284 4WD Pick-Up|960
+719|1998|Subaru Impreza Sport AWD|13932
+410|1989|Subaru Justy SL 4WD|3780
+657|1965|Sunbeam Alpine GT Series Iv|10368
+418|1963|Sunbeam Rapier Series Iv|5292
+549|1992|Suzuki Cappuccino|3240
+558|1983|Suzuki GS750|1944
+593|1986|Suzuki RG125 Gamma|1944
+506|1979|Talbot Horizon Ls|360
+472|2001|Toyota Celica VVT-I Premium|2700
+727|1994|Toyota Hilux 4X4 Pick-Up|13608
+712|1986|Toyota Supra Auto|8424
+417|1968|Triumph 2000 Auto|6048
+608|1973|Triumph GT6 Mkiii|9720
+516|1971|Triumph Herald 13/60 Convertible|1560
+511|1970|Triumph Herald 13/60 Saloon|2160
+704|1929|Triumph Seven Convertible|2160
+718|1980|Triumph Spitfire 1500|4212
+435|1974|Triumph Stag 3.0 Auto|9072
+560|2013|Triumph Street Triple 675|2754
+559|2013|Triumph Street Triple R 675|3132
+570|1966|Triumph T10 Tina|1620
+447|1980|Triumph TR7 Auto|1660
+408|1971|Triumph Vitesse Convertible|5508
+675|1991|Tvr V8S|15120
+422|1935|Vauxhall 12/6 Dy|4968
+524|2001|Vauxhall Astra Club 16V|760
+533|2004|Vauxhall Astra Coupe Convertible|560
+419|1986|Vauxhall Belmont 1.6L|5940
+547|1990|Vauxhall Calibra 16V|3888
+446|1994|Vauxhall Calibra 16V|4320
+439|1992|Vauxhall Carlton CDI Auto Estate|2160
+545|1993|Vauxhall Cavalier Diplomat Auto|2160
+548|1993|Vauxhall Cavalier GLS Auto|1760
+416|2001|Vauxhall Omega Cdx V6 Auto Estate|3132
+475|1993|Vauxhall Senator Cd 24V Auto|3780
+568|1972|Vespa 125|975
+566|1975|Vespa Super|2160
+473|1991|Volvo 940 GL Estate|1960
+541|1989|Volvo 740 Gle Auto|660
+520|1989|Volvo 440 Glt|710
+426|1995|Volvo 850 T-5R Estate Auto|11016
+538|1999|Volvo S40 T4 SE Auto|310
+606|1973|Volkswagen Beetle 1303 S|10368
+503|1971|Volkswagen Beetle 1200|4212
+530|1994|Volkswagen Golf Avantgarde Cabrio|360
+539|2001|Volkswagen Golf Cabriolet Avantgarde|560
+536|1997|Volkswagen Golf Cabriolet|460
+494|1989|Volkswagen Golf Driver MKII|960
+496|1987|Volkswagen Polo C|3780
+401|1958|Wolseley 1500|5076
+577|1974|Yamaha FS1E|3564
+578|1975|Yamaha FS1E|4428
+579|1976|Yamaha FS1E|5292
+587|1974|Yamaha RD250|4536
+588|1981|Yamaha RD250|5400
+596|2001|Yamaha Xjr 1300|1620
+630|1991|Zastava Yugo 55 Lhd|2700`},
+{sale:'2026-11c',house:'Anglia Car Auctions',fees:'inc',name:'November 2026 Classic Cars',url:'https://angliacarauctions.co.uk/auctions/2787-07-Nov-2026',lots:`
+351|1968|Jaguar 240|8424
+352|1982|Ford Cortina GL|4968
+353|1969|Wolseley 1300|4428
+354|1984|Citroen 2CV6 Special|5616
+355|1972|Triumph 2.5 Pi MK2 Saloon|4320
+356|1998|Toyota Starlet Sportif|2592
+356A|1997|Rover 100 Ascot|2060
+357|1973|Morris Marina 1.8 Sdl|3672
+358|2006|Mercedes SL350 Auto|5508
+360|1980|Triumph TR7 V8 Convertible|3348
+361|1961|Rover P4 80|5184
+362|1967|Vauxhall Viva SL|4212
+363|1967|Morris Minor 1000|5508
+364|1998|Bentley Arnage|11772
+365|1962|Sunbeam Alpine|8208
+366|1962|Alvis TD21 Series II|12096
+367|1935|Vauxhall Fourteen-Six Saloon|2268
+368|1978|Ford Capri II GL|4752
+369|1999|Rover Mini Cooper Monza|7128
+370|1947|Morris Half Ton Van|4320
+371|1973|Volvo 1800ES|7776
+372|2007|Maserati Quattroporte Auto|4968
+373|1950|Jeep CJ3A|4320
+374|1963|Volkswagen T2 Split Screen Camper Lhd|14040
+375|2004|Honda Civic Type-R EP3|17388
+376|1988|Volkswagen Transporter Pick-Up|4860
+377|1998|Ford Fiesta Ghia X|1460
+378|1979|Ford Capri 3.0|9288
+379|1968|Morris Minor 1000|1660
+380|1970|Austin 1100|3132
+381|1993|Volkswagen Golf Clipper Cabrio|3672
+382|2000|Jaguar XJ8 Auto|3672
+383|1991|Mercedes 190D|3240
+384|1966|Daimler 2.5 V8|5508
+385|1995|BMW 320I E36 Convertible|2916
+386|1992|Mercedes 300E Auto|1560
+387|1996|Mazda MX-5 Merlot|4320
+389|1966|Austin A40 Farina|3024
+390|2003|Toyota Yaris T Sport|3564
+393|2005|Mercedes SLK 200 Kompressor Auto|1060
+394|1970|Triumph Herald 13/60 Convertible|2160
+394A|1994|Mercedes C250 D|2700
+395|1998|Volvo S80 T6 Auto|2376
+396|1967|Morris Minor 1000|3564
+397|1979|Rolls-Royce Silver Shadow II|5508
+399|1973|Volkswagen T2 Camper Late Bay|3672
+400|2005|BMW M6|13176
+402|1988|Renault 5 TR|1960
+403|1969|Austin 3 Litre|5616
+404|1979|Austin Morris Mini 850|5832
+405|2005|Porsche Boxster S 3.2|6264
+406|2010|Mercedes CL500 Auto|7452
+407|1998|Jaguar XK8 Convertible|3348
+409|1992|Ford Granada Ghia I Auto|2160
+410|2004|Bentley Continental GT|7668
+412|1989|Volkswagen LT35 Dropside|5832
+413|1971|Lincoln Continental|10260
+414|1979|Rolls-Royce Silver Shadow II|1660
+415|1930|Rover 10|3132
+416|2002|Bentley Arnage R|11880
+417|1963|Rover P4 95|2700
+418|1996|BMW 318TI Compact|1660
+419|1977|Triumph 2500S|14688
+420|1973|Volkswagen Beetle|5400
+421|2005|Mercedes CLK500 Avantgarde|6588
+422|1981|Ford Cortina L|3132
+423|2017|Vauxhall Astra Cdti Police|3166
+424|1982|Rolls-Royce Silver Spirit|3564
+426|1997|Bentley Turbo Rl|5292
+427|1977|MG B Roadster|3888
+428|2005|Toyota Hilux 250 Ex MWB|7884
+429|1972|MG Midget|2060
+430|1990|Toyota Land Cruiser|9612
+431|1986|Austin Mini Mayfair|5292
+432|1988|Mercedes 300SE Auto|860
+433|1966|Ford Transit MK1|5508
+434|1958|Morris Minor|5400
+435|1994|Jaguar Sovereign|2268
+436|1969|Morris Light Van|3348
+437|1999|Range Rover P38 4.6|660
+438|2004|Mini Cooper S|3996
+439|2005|Mercedes SLK280|3024
+442|1980|Rolls-Royce Silver Shadow II|2268
+444|1966|Commer Qx Recovery Truck|8856
+445|1968|Triumph Vitesse Convertible|4320
+446|2002|Volkswagen Golf V5 Auto|2808
+447|1996|Ford Escort Van 55D|1960
+448|1976|Rolls-Royce Silver Wraith II|2060
+449|1993|Land Rover Defender 110 Penman|13176
+450|2006|BMW Z4 SE|2700
+451|2002|Vauxhall Omega V6 Hearse|1760
+452|1993|Volkswagen Transporter SWB|8208
+453|1991|Land Rover 110 Tithonus|3240
+454|1982|Triumph TR7 Convertible|4644
+455|1981|Rolls-Royce Silver Spirit|2376
+456|1998|Ford Mustang GT V8 Convertible|2484
+457|1999|Range Rover P38 Vogue HSE|2060
+459|1991|Volkswagen Polo GT|2592
+460|1990|Renault 5 TR|4968
+462|1954|Land Rover Series 1 86in|5400
+463|1988|Austin Mini Designer|3888
+464|1994|Mercedes E320 Auto|3672
+466|2001|Range Rover P38 Dhse|4104
+467|1964|Morris Fg K30 Truck|7236
+468|1948|Rover 12|2700
+470|1995|Land Rover Defender 110|4860
+471|1963|Bedford Ca Truck|2592
+472|1988|Ford Transit 120|3024
+473|1987|Rolls-Royce Silver Spirit|2376
+474|1984|Renault Fuego Turbo|3024
+475|1975|Rover 2200TC|3564
+476|1986|Toyota MR2 AW11|3780
+477|1994|Land Rover 110 Tithonus|1860
+478|1980|Land Rover Series 3 Lightweight|1360
+479|1969|Rover 2000 TC|1460
+480|1978|Mercedes 280SL|4536
+481|1952|Austin Sheerline|3240
+482|1947|Armstrong Siddeley Typhoon|560
+483|1973|Sunbeam Rapier|1160
+484|1973|Reliant Scimitar GTE|2060
+485|1997|Vauxhall Calibra|1260
+486|1973|Daimler Double Six Auto|2060
+487|1964|Volvo 121 Amazon|1110
+488|1964|Singer Vogue Auto|660
+489|1968|Austin 6CWT Pick-Up Project|960
+491|1999|Reliant Robin LX|860
+492|1990|Ford Fiesta XR2I|2484
+493|1969|Commer Pb Motor Caravan|460
+494|1936|Bedford Truck|4212
+495|1977|Land Rover Series 3 Santana Lhd|1510
+501|2005|Suzuki TU250 Grasstracker|1404
+502|2001|Ccm 604 E Supermoto|1512
+503|1983|Honda TLR200|1188
+504|1983|Honda XL500R|1890
+505|1979|Honda XL125 S|1350
+506|2002|Ccm 604 E Sport|2052
+507|2000|Yamaha YZ80|975
+508|1993|Yamaha TT250R|1296
+510|1975|Yamaha TY80|825
+511|1988|Neval 650 Combination|2052
+512|1976|Honda Goldwing GL1000|2160
+513|1985|Honda VF750 Sabre|675
+515|1982|Honda CX500 Turbo|3888
+517|1979|Kawasaki Z1300|4644
+519|1977|Suzuki AP50|2430
+520|1969|Triumph T100S|2484
+522|1991|Harley-Davidson XLH1200 Sportster|2376
+524|1953|Moto Guzzi Falcone Sport|8856
+526|1964|Matchless G2CSR|1674
+527|1985|BMW R45|1890
+528|1973|Kawasaki Z1|4374
+530|2002|Honda XRV750 Africa Twin|3132
+531|2010|Triumph Tiger 1050|1836
+532|2007|Kawasaki Kle 650|1188
+533|2011|Honda Vfr 1200F|2052
+534|1988|Honda VFR750F|2160
+535|1994|Kawasaki ZZR1100|1080
+536|1998|Honda CBR900RR Fireblade|3348
+537|2001|Suzuki Gsx R1000|3348
+538|1997|Ducati 748 SP|6048
+539|2007|Mv Agusta F4 1000 R|5940
+540|2019|Honda Z125 Monkey Bike|2500
+543|1957|Lambretta Ld 150|875
+545|1961|Piaggio Vespa 150|1512
+546|2010|Harley-Davidson Xl 1200X Forty-Eight|5724
+547|1966|Lambretta Li 150 Special|3564
+548|1993|Yamaha FS1E|2430
+549|1956|Lambretta 150|1836
+550|1959|Triumph 3TA|1836
+551|1963|Lambretta Li 125|3186
+552|1950|BSA M20|4212
+553|2007|Honda Anf 125|1890
+554|1996|Suzuki Gn 250|1134
+555|2012|Sinnis Spirit 125|675
+556|1975|Kawasaki F9 Big Horn 350|2592
+557|2001|Moto Roma Road Runner 100|425
+559|1985|Honda CH125 Spacy|1836
+560|1965|Velocette Vogue|1512
+602|1979|Leyland Mini 1275 GT|5508
+603|1984|Volkswagen Golf GTI Campaign MK1|10692
+604|1988|Ford Escort XR3I|20088
+605|1964|Ford Consul Cortina|4644
+606|1980|Honda Accord Auto|3240
+607|1961|Ford Consul Convertible|7992
+608|1988|Nissan Silvia S12 Turbo|5130
+609|1971|Land Rover Series 2A|16740
+610|1958|Morris J-Type Van|9828
+611|1976|Morgan Plus 8|25920
+612|1990|Volkswagen Golf GTI MK2|3240
+613|1982|Austin Mini Hatchback|3672
+614|1972|MG B GT|6480
+616|1985|Vauxhall Cavalier Sri|12528
+617|1991|Volkswagen Golf GTI Sportline|14580
+618|1968|Morris Minor 1000|9936
+619|1953|MG TD MKII Competition|14472
+620|1965|Morris Mini Cooper S MK1|30348
+621|1960|Austin Healey Frogeye Sprite|10044
+623|1969|Daimler V8 250|8640
+624|1965|MG B Roadster|10152
+625|1989|Volkswagen Golf GTI MK2|14364
+626|2001|Mercedes SLK 230 Kompressor Auto|4752
+627|1990|BMW 525I SE Auto|4536
+628|1969|MG C GT|10692
+629|1968|Triumph 2.5 Pi MK1|13176
+630|2002|Land Rover Defender 90 TD5|14364
+631|1998|BMW 840CI Auto|23976
+632|1968|Morris Mini Cooper S MKII|19008
+633|1952|MG TD|13176
+635|1980|Ford Escort RS2000|37152
+636|1991|Ford Escort RS2000|12204
+637|1958|Austin Healey 100/6 BN4|35100
+639|2003|Mercedes SL55 AMG Auto|18360
+640|1988|Mercedes 300SL R107|37800
+641|1950|Vauxhall Velox|8856
+642|1984|Volkswagen Beetle|9720
+643|1951|Ford V8 Pilot Police Car|20736
+644|1946|Rover 10 P2|7452
+645|1978|Toyota Carina 1600|16416
+646|1974|Triumph TR6|16416
+647|2000|Bentley Arnage Red Label|28728
+648|1989|Mercedes 300SL R107 Auto|18360
+649|1958|Land Rover Series 1 109in Pick-Up|11664
+650|2007|Audi R8 4.2 Quattro|37152
+651|1972|Ford Escort Estate|10800
+652|2002|Ferrari 360 Modena|54648
+653|2006|Mazda MX-5|4536
+654|2006|Chevrolet Corvette|15120
+658|1978|Toyota Celica TA23|14040
+659|1988|Audi Quattro Turbo|36180
+660|2005|Bentley Continental Flying Spur|15660
+661|1980|Ford Cortina GL|6588
+662|2003|Porsche 911 996 Carrera 2|20304
+664|1991|Mercedes 420SEL Auto|8640
+665|1950|Land Rover Series 1 80in|14000
+667|1970|Aws Shopper Goggomobil|2268
+671|1982|Morgan 4/4|7938
+672|1985|Mercedes 190E 2.3 16V Cosworth|22914
+673|1973|Ford Cortina 1600L MK3|5616
+674|1984|Land Rover Series 3 SWB|11664
+675|1960|Alvis TD21|36180
+676|1991|Rover Mini Mayfair|8316
+677|1988|Volkswagen Caravelle|8424
+678|1929|Citroen AC4 Torpedo|7560
+679|1987|Mercedes 500SEC|11016
+680|1930|Chevrolet Series Ad Phaeton|4536
+681|2015|Suttol 7 Sports|6210
+683|1966|Ford Mustang Convertible Auto Lhd|19872
+684|2001|Maserati 3200 GT Auto|5940
+685|2005|Bentley Arnage T|18900
+686|1968|Volvo 121 Amazon Estate|12960
+687|1964|Ford Galaxie|7344
+688|1967|Daimler 2.5 V8|5616
+689|2013|Land Rover Defender 110 Station Wagon|21168
+690|1989|Jaguar Railton F28 Fairmile|6696
+691|1976|Ford Granada Ghia Auto|19170
+692|1989|Jaguar Xjs 3.6|8316
+693|1989|BMW 325I E30 Cabriolet Auto|14148
+`},
+
 {sale:'2026-10',house:'Mathewsons',fees:'sold',name:'October 2026 Classic Vehicles',url:'https://www.mathewsons.co.uk/auction/details/-october-classic-vehicles--memorabilia-auction?au=130',lots:`
 2|1981|Triumph TR7 Convertible|9500
 3|1956|New Hudson|390
