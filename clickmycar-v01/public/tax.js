@@ -1,4 +1,4 @@
-// ClickMyCar v03: road tax (VED) calculator, including the historic vehicle tax class.
+// ClickMyCar v04: road tax (VED) calculator, including the historic vehicle tax class.
 // Rates from the GOV.UK vehicle tax rate tables (checked 1 Dec 2026):
 //   cars from 1 Apr 2017, cars 1 Mar 2001 - 31 Mar 2017, cars and vans before 1 Mar 2001,
 //   motorhomes, light goods vehicles, motorcycles and tricycles.

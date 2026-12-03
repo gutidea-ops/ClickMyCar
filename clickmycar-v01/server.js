@@ -91,7 +91,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, () => {
   const link = 'http://localhost:' + PORT;
   const phone = phoneLinks();
-  console.log('\n  ClickMyCar v03 is running at ' + link +
+  console.log('\n  ClickMyCar v04 is running at ' + link +
     (phone.length ? '\n  On your phone (same Wi-Fi): ' + phone.join('   or   ') : '') +
     '\n  (type DEMO as the reg to see sample data)\n  Press Ctrl+C to stop.\n');
   if (!process.env.NO_OPEN) {
