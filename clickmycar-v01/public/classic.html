@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Classic car value · ClickMyCar</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+a{color:var(--accent)}
+.back{display:inline-block;font-size:13px;margin:0 0 14px}
+.intro{color:var(--muted);font-size:14px;margin:0 0 16px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:48px}
+#q{flex:1 1 260px;min-width:0;font-size:17px}
+.yr{width:96px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 20px}
+.chips button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;min-height:36px;padding:4px 14px;font-size:13px}
+.chips button:hover{border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat.main{border-color:var(--accent)}.stat.main .v{color:var(--accent)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.p{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}th.p{text-align:right}
+.src{font-size:12px;color:var(--muted)}
+.err{color:var(--bad)}
+.bar{position:relative;height:10px;border-radius:99px;background:var(--line);margin:14px 0 4px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--accent);opacity:.35}
+.bar b{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--accent);margin-left:-2px}
+.bl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
+@media (max-width:600px){
+  main{padding:16px 16px 48px}h1{font-size:20px}
+  .yr{flex:1 1 0}
+  .sales thead{display:none}
+  .sales,.sales tbody,.sales tr,.sales td{display:block;width:100%}
+  .sales tr{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px}
+  .sales td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
+  .sales td::before{content:attr(data-label);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Back to reg check</a>
+  <h1>🚘 Classic car value</h1>
+  <p class="intro">See what similar classics actually sold for at auction. Type a make and model, and optionally the years.</p>
+  <form id="f">
+    <input id="q" placeholder="e.g. MGB GT, Porsche 911, Morris Minor" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
+    <input id="y2" class="yr" inputmode="numeric" maxlength="4" placeholder="Year to">
+    <button>Check value</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div id="out"></div>
+  <footer>ClickMyCar v03 · Classic values</footer>
+</main>
+<script src="classic-data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gbp = n => '£' + Math.round(n).toLocaleString('en-GB');
+const CY = new Date().getFullYear();
+
+// Common spellings people type -> how the auction lists them
+const ALIAS = [[/\bmercedes[\s-]*benz\b/g,'mercedes'],[/\bmerc\b/g,'mercedes'],[/\bvw\b/g,'volkswagen'],[/\brolls\s*royce\b/g,'rolls-royce'],
+  [/\bland\s*rover\s+range\s*rover\b/g,'range rover'],[/\bmgb\b/g,'mg b'],[/\bmga\b/g,'mg a'],[/\bjag\b/g,'jaguar'],[/\be[\s-]?type\b/g,'e type']];
+const norm = s => { s = ' ' + String(s).toLowerCase() + ' '; ALIAS.forEach(([a,b]) => s = s.replace(a,b)); return s.trim(); };
+const compact = s => norm(s).replace(/[^a-z0-9]/g,'');
+const words = s => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+// Flatten the sales into one list
+const ALL = [];
+CLASSIC_SALES.forEach(s => s.lots.trim().split('\n').forEach(line => {
+  const [lot, year, title, price, flag] = line.split('|');
+  ALL.push({ sale: s.sale, saleName: s.name, url: s.url, lot, year: year ? +year : null, title, price: +price, bad: flag === 'x',
+    c: compact(title).replace(/^landrover(?=rangerover)/,''), w: words(title) });
+}));
+const firstSale = CLASSIC_SALES[CLASSIC_SALES.length-1].name, lastSale = CLASSIC_SALES[0].name;
+
+// A search word matches a word in the name exactly, or with a number straight after ("sl" matches "sl500" but not "slk")
+const wm = (q, t) => t === q || (t.startsWith(q) && /^\d/.test(t.slice(q.length)));
+function match(q){
+  const cq = compact(q), qw = words(q);
+  if (!cq) return [];
+  // 1) every word you typed is in the name, in any order ("austin mini" finds "Austin Morris Mini 1000")
+  let hits = ALL.filter(r => qw.every(w => r.w.some(x => wm(w, x))));
+  // 2) typed without spaces, e.g. "mgbgt" or "etype"
+  if (!hits.length) hits = ALL.filter(r => r.c.includes(cq));
+  // 3) part words, e.g. "porsch"
+  if (!hits.length) hits = ALL.filter(r => qw.every(w => r.w.some(x => x.startsWith(w))));
+  return hits;
+}
+function find(q, y1, y2){
+  let hits = match(q), note = '';
+  if (y1 || y2) {
+    const inYears = hits.filter(r => r.year && (!y1 || r.year >= y1) && (!y2 || r.year <= y2));
+    if (inYears.length || !hits.length) hits = inYears;
+    else note = 'None sold from those years, so this shows all years.';
+  }
+  return { note, hits: hits.sort((a,b) => b.sale.localeCompare(a.sale) || b.price - a.price) };
+}
+const pct = (a, p) => { const i = (a.length-1)*p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi]-a[lo])*(i-lo); };
+
+function show(q, y1, y2){
+  const { hits, note } = find(q, y1, y2);
+  const label = esc(q) + (y1||y2 && !note ? ` (${y1||'any'}–${y2||'any'})` : '');
+  if (!hits.length) {
+    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length} lots from ${CLASSIC_SALES.length} sales, ${firstSale} to ${lastSale}.</p></div>`;
+    return;
+  }
+  const good = hits.filter(r => !r.bad), p = good.map(r => r.price).sort((a,b) => a-b);
+  let h = '';
+  if (p.length) {
+    const med = pct(p,.5), lo = p[0], hi = p[p.length-1];
+    const q1 = pct(p,.25), q3 = pct(p,.75), wide = p.length >= 4;
+    const pos = v => hi > lo ? ((v-lo)/(hi-lo)*100).toFixed(1) : 50;
+    h += `<div class="card"><h2>${label}: ${p.length} sale${p.length>1?'s':''} found</h2>
+      <div class="stats">
+        <div class="stat main"><div class="k">Typical value</div><div class="v">${gbp(med)}</div></div>
+        ${wide ? `<div class="stat"><div class="k">Most sold between</div><div class="v">${gbp(q1)} – ${gbp(q3)}</div></div>` : ''}
+        <div class="stat"><div class="k">Lowest</div><div class="v">${gbp(lo)}</div></div>
+        <div class="stat"><div class="k">Highest</div><div class="v">${gbp(hi)}</div></div>
+      </div>
+      ${p.length > 1 ? `<div class="bar">${wide?`<i style="left:${pos(q1)}%;width:${(pos(q3)-pos(q1)).toFixed(1)}%"></i>`:''}<b style="left:${pos(med)}%"></b></div><div class="bl"><span>${gbp(lo)}</span><span>${gbp(hi)}</span></div>` : ''}
+      ${note?`<p class="src"><b>${note}</b></p>`:''}<p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are what buyers paid at Morris Leslie classic auctions, including buyer's fees. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.</p></div>`;
+  }
+  h += `<div class="card"><h2>Sales</h2><table class="sales"><thead><tr><th>Auction</th><th>Year</th><th>Vehicle</th><th class="p">Sold for</th></tr></thead><tbody>${
+    hits.map(r => `<tr><td data-label="Auction"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a> <span class="src">lot ${esc(r.lot)}</span></td><td data-label="Year">${r.year||'–'}</td><td data-label="Vehicle">${esc(r.title)}</td><td class="p" data-label="Sold for">${gbp(r.price)}${r.bad?' <span class="src">(looks like an error on the auction page, not counted)</span>':''}</td></tr>`).join('')
+  }</tbody></table><p class="src">Year is as listed by the auction house (sometimes the registration year). Source: <a href="https://auction.morrisleslie.com/classic-auction-results" target="_blank" rel="noopener">Morris Leslie classic auction results</a>.</p></div>`;
+  $('#out').innerHTML = h;
+}
+
+function run(push){
+  const q = $('#q').value.trim();
+  const yv = id => { const n = parseInt($(id).value, 10); return n >= 1880 && n <= CY + 1 ? n : null; };
+  const y1 = yv('#y1'), y2 = yv('#y2');
+  if (!q) { $('#out').innerHTML = '<div class="card err">Type a make and model, for example MGB GT.</div>'; return; }
+  show(q, y1, y2);
+  if (push) { const u = new URLSearchParams({ q }); if (y1) u.set('from', y1); if (y2) u.set('to', y2); history.replaceState(null, '', '?' + u); }
+}
+$('#f').addEventListener('submit', e => { e.preventDefault(); run(true); });
+
+['MGB GT','Morris Minor','Porsche 911','Jaguar E Type','Triumph TR6','Land Rover 88','Mini Cooper','Mercedes SL','Jaguar XK8','Ford Escort']
+  .forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.onclick = () => { $('#q').value = t; $('#y1').value = $('#y2').value = ''; run(true); }; $('#chips').append(b); });
+
+// Opened from a reg check: classic.html?q=MG%20B&from=1970&to=1976
+const P = new URLSearchParams(location.search);
+if (P.get('q')) { $('#q').value = P.get('q'); $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; run(false); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

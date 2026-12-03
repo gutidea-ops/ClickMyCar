@@ -1,8 +1,8 @@
 // ClickMyCar service worker: lets the app open instantly and show its screen even with a weak signal.
 // It never stores vehicle lookups (/api/...), so tax and MOT details are always fresh.
 // Change CACHE when you want phones to drop old copies of the files.
-const CACHE = 'clickmycar-v03-11';
-const SHELL = ['./', 'index.html', 'tax.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'clickmycar-v03-12';
+const SHELL = ['./', 'index.html', 'tax.js', 'classic.html', 'classic-data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
