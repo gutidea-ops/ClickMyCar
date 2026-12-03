@@ -36,7 +36,9 @@ th{color:var(--muted);font-weight:500;font-size:13px}
 td.p{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}th.p{text-align:right}
 .src{font-size:12px;color:var(--muted)}
 .err{color:var(--bad)}
-.fee{font-size:11px;font-weight:500;white-space:nowrap}.fee.inc{color:var(--ok)}.fee.exc{color:var(--warn)}
+/* Sales list: one font, size and colour for every entry */
+.sales td{font-size:14px;font-weight:400;color:var(--text)}
+.sales a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .feenote{margin:14px 0 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
 .bar{position:relative;height:10px;border-radius:99px;background:var(--line);margin:14px 0 4px}
 .bar i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--accent);opacity:.35}
@@ -53,7 +55,7 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
   .sales,.sales tbody,.sales tr,.sales td{display:block;width:100%}
   .sales tr{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px}
   .sales td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
-  .sales td::before{content:attr(data-label);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex:0 0 auto}
+  .sales td::before{content:attr(data-label);color:var(--muted);font-size:14px;text-align:left;flex:0 0 auto}
 }
 </style>
 </head>
@@ -64,7 +66,8 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
   <p class="intro">See what similar classics actually sold for at UK auctions. Enter a make and model (or just the make), and optionally the years and fuel type.</p>
   <form id="f">
     <input id="mk" list="makes" placeholder="Make, e.g. MG" aria-label="Make" autocomplete="off" spellcheck="false">
-    <input id="md" placeholder="Model, e.g. B GT" aria-label="Model" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <input id="md" list="models" placeholder="Model, e.g. B GT" aria-label="Model" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <datalist id="models"></datalist>
     <datalist id="makes"></datalist>
     <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
     <input id="y2" class="yr" inputmode="numeric" maxlength="4" placeholder="Year to">
@@ -136,13 +139,45 @@ function match(q){
 }
 // Make: the listing starts with it (e.g. "MG", "Land Rover") or has it as whole words in the title.
 // Model: matched within that make's listings.
-function matchMakeModel(make, model){
-  if (!make) return match(model);
+function makePool(make){
   const cm = compact(make), mw = words(make);
+  if (!cm) return [];
   // starts with the make, or has the make as whole words in the title (so "Mini" also finds "Austin Mini")
   // (but not a different make that only shares the word, e.g. "Rover" doesn't bring in Land Rover or Range Rover)
   const other = r => { const k = compact(r.mk); return k !== cm && !k.startsWith(cm) && words(r.mk).some(w => mw.includes(w)); };
-  const pool = ALL.filter(r => r.c.startsWith(cm) || compact(r.title).startsWith(cm) || (mw.length && mw.every(w => r.w.includes(w)) && !other(r)));
+  return ALL.filter(r => r.c.startsWith(cm) || compact(r.title).startsWith(cm) || (mw.length && mw.every(w => r.w.includes(w)) && !other(r)));
+}
+// The words of a listing after the make ("MG B GT" with make MG -> ["B", "GT"]); null if the make isn't there as whole words
+function restAfter(title, cm){
+  const t = title.split(/\s+/);
+  for (let i = 0; i < t.length; i++) {
+    let acc = '';
+    for (let j = i; j < t.length && j < i + 4; j++) {
+      acc += compact(t[j]);
+      if (acc === cm) return t.slice(j + 1);
+      if (!cm.startsWith(acc)) break;
+    }
+  }
+  return null;
+}
+// Model suggestions for the make typed in: the first word, and first two words, of what follows the make
+function fillModels(){
+  const make = $('#mk').value.trim(), cm = compact(make), seen = new Map();
+  if (cm) makePool(make).forEach(r => {
+    const rest = restAfter(r.title, cm);
+    if (!rest || !rest.length) return;
+    [rest.slice(0, 1), rest.slice(0, 2)].forEach(w => { const m = w.join(' '); if (/[a-z0-9]/i.test(m) && !seen.has(m.toLowerCase())) seen.set(m.toLowerCase(), m); });
+  });
+  $('#models').innerHTML = [...seen.values()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).slice(0, 300).map(m => `<option value="${esc(m)}">`).join('');
+}
+let modelTimer;
+$('#mk').addEventListener('input', () => { clearTimeout(modelTimer); modelTimer = setTimeout(fillModels, 150); });
+$('#mk').addEventListener('change', fillModels);
+$('#md').addEventListener('focus', fillModels);
+function matchMakeModel(make, model){
+  if (!make) return match(model);
+  const mw = words(make);
+  const pool = makePool(make);
   if (!model) return pool;
   const cq = compact(model), qw = words(model).filter(w => !mw.includes(w));
   let hits = pool.filter(r => qw.every(w => r.w.some(x => wm(w, x))));
@@ -191,8 +226,8 @@ function show(make, model, y1, y2, fuel){
       ${p.length > 1 ? `<div class="bar">${wide?`<i style="left:${pos(q1)}%;width:${(pos(q3)-pos(q1)).toFixed(1)}%"></i>`:''}<b style="left:${pos(med)}%"></b></div><div class="bl"><span>${gbp(lo)}</span><span>${gbp(hi)}</span></div>` : ''}
       ${note?`<p class="src"><b>${note}</b></p>`:''}<div class="feenote"><b>Are buyer's fees included?</b> Prices from Anglia Car Auctions and Morris Leslie <b>include</b> the buyer's fees (premium). Prices from Mathewsons are the "sold for" figure shown on their site, so buyer's fees <b>may be extra</b>. Each sale below is labelled.${(()=>{const m=good.filter(r=>r.fees!=='inc').length;return m?` ${m} of these ${good.length} prices may not include fees, so the true cost to the buyer could be a little higher.`:' All of these prices include fees.'})()}</div><p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are real UK auction results from ${houseList}. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.${fuel ? ' Fuel type is worked out from the auction listing (for example TDI, CDI or Diesel means diesel); listings that don\'t say are counted as petrol.' : ''}</p></div>`;
   }
-  h += `<div class="card"><h2>Sales</h2><table class="sales"><thead><tr><th>Auction</th><th>Year</th><th>Vehicle</th><th class="p">Sold for</th></tr></thead><tbody>${
-    hits.map(r => `<tr><td data-label="Auction">${esc(r.house)}<br><a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a> <span class="src">lot ${esc(r.lot)}</span></td><td data-label="Year">${r.year||'–'}</td><td data-label="Vehicle">${esc(r.title)}</td><td class="p" data-label="Sold for">${gbp(r.price)}<br><span class="fee ${r.fees==='inc'?'inc':'exc'}">${r.fees==='inc'?'incl. buyer\'s fees':'buyer\'s fees may be extra'}</span>${r.bad?' <span class="src">(looks like an error on the auction page, not counted)</span>':''}</td></tr>`).join('')
+  h += `<div class="card"><h2>Sales</h2><table class="sales"><thead><tr><th>Vehicle</th><th>Year</th><th>Sold for</th><th>Auction</th></tr></thead><tbody>${
+    hits.map(r => `<tr><td data-label="Vehicle"><span>${esc(r.title)}</span></td><td data-label="Year"><span>${r.year||'–'}</span></td><td data-label="Sold for"><span>${gbp(r.price)} (${r.fees==='inc'?'incl. buyer\'s fees':'buyer\'s fees may be extra'})${r.bad?' (looks like an error on the auction page, not counted)':''}</span></td><td data-label="Auction"><span>${esc(r.house)}, <a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a>, lot ${esc(r.lot)}</span></td></tr>`).join('')
   }</tbody></table><p class="src">Year is as listed by the auction house (sometimes the registration year). Sources: <a href="https://angliacarauctions.co.uk/results/Classic" target="_blank" rel="noopener">Anglia Car Auctions</a>, <a href="https://auction.morrisleslie.com/classic-auction-results" target="_blank" rel="noopener">Morris Leslie</a> and <a href="https://www.mathewsons.co.uk/auction-results" target="_blank" rel="noopener">Mathewsons</a> auction results.</p></div>`;
   $('#out').innerHTML = h;
 }
@@ -210,7 +245,7 @@ $('#f').addEventListener('submit', e => { e.preventDefault(); run(true); });
 // Opened from a reg check: classic.html?make=MG&model=B%20GT&from=1970&to=1976&fuel=petrol
 // (older links with ?q=MG%20B%20GT still work: the whole text goes in Model)
 const P = new URLSearchParams(location.search);
-if (P.get('make') || P.get('model') || P.get('q')) { $('#mk').value = P.get('make') || ''; $('#md').value = P.get('model') || P.get('q') || ''; $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; $('#fuel').value = FUELS[P.get('fuel')] || ''; run(false); }
+if (P.get('make') || P.get('model') || P.get('q')) { $('#mk').value = P.get('make') || ''; $('#md').value = P.get('model') || P.get('q') || ''; $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; $('#fuel').value = FUELS[P.get('fuel')] || ''; fillModels(); run(false); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
