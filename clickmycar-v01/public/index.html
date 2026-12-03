@@ -141,6 +141,7 @@ function render(d, opts = {}){
   const cName = [pick(v.make, m.make), m.model].filter(Boolean).join(' ');
   if (built && built <= new Date().getFullYear() - 25 && cName) {
     const cq = new URLSearchParams({ q: cName, from: built - 3, to: built + 3 });
+    const fl = String(pick(v.fuelType, m.fuelType) || '').toLowerCase(); const fz = /hybrid/.test(fl) ? 'hybrid' : /electric/.test(fl) ? 'electric' : /diesel/.test(fl) ? 'diesel' : /petrol/.test(fl) ? 'petrol' : ''; if (fz) cq.set('fuel', fz);
     h += `<div class="card"><h2>Classic car value</h2><p style="margin:0 0 10px">See what ${esc(cName.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()))} cars from ${built-3}–${built+3} sold for at classic auctions.</p><a href="classic.html?${cq}"><button type="button">Check classic value</button></a></div>`;
   }
   if (!d.dvla.ok) h += `<div class="card err">DVLA lookup failed: ${esc(errText(d.dvla.error))}</div>`;

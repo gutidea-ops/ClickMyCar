@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Classic car value · ClickMyCar</title>
+<title>Classics &amp; Vintage Value Checker · ClickMyCar</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa3af;--line:#2b323b;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
@@ -23,9 +23,8 @@ input{font:inherit;color:var(--text);background:var(--card);border:1px solid var
 #q{flex:1 1 260px;min-width:0;font-size:17px}
 .yr{width:96px}
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 20px}
-.chips button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;min-height:36px;padding:4px 14px;font-size:13px}
-.chips button:hover{border-color:var(--accent)}
+select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:48px}
+form{margin-bottom:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
@@ -58,17 +57,17 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 <body>
 <main>
   <a class="back" href="./">← Back to reg check</a>
-  <h1>🚘 Classic car value</h1>
-  <p class="intro">See what similar classics actually sold for at UK auctions. Type a make and model, and optionally the years.</p>
+  <h1>🚘 Classics &amp; Vintage Value Checker</h1>
+  <p class="intro">See what similar classics actually sold for at UK auctions. Type a make and model, and optionally the years and fuel type.</p>
   <form id="f">
     <input id="q" placeholder="e.g. MGB GT, Porsche 911, Morris Minor" autocomplete="off" spellcheck="false" enterkeyhint="search">
     <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
     <input id="y2" class="yr" inputmode="numeric" maxlength="4" placeholder="Year to">
+    <select id="fuel" aria-label="Fuel type"><option value="">Any fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select>
     <button>Check value</button>
   </form>
-  <div class="chips" id="chips"></div>
   <div id="out"></div>
-  <footer>ClickMyCar v04 · Classic values</footer>
+  <footer>ClickMyCar v04 · Classics &amp; Vintage Value Checker</footer>
 </main>
 <script src="classic-data.js"></script>
 <script>
@@ -84,12 +83,25 @@ const norm = s => { s = ' ' + String(s).toLowerCase() + ' '; ALIAS.forEach(([a,b
 const compact = s => norm(s).replace(/[^a-z0-9]/g,'');
 const words = s => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
 
+// The auction listings have no fuel field, so fuel is worked out from the title:
+// diesel badges (TDI, CDI, TD5, 320d, Diesel...), electric, hybrid; anything else counts as petrol.
+const FUELS = { petrol: 'petrol', diesel: 'diesel', hybrid: 'hybrid', electric: 'electric' };
+const fuelOf = t => {
+  // Model names that look like diesel badges but aren't: MG TD, Yamaha DT, Honda CB125 TD
+  const s = ' ' + t.toLowerCase().replace(/\bmg td\b/, 'mg').replace(/\byamaha dt\b/, 'yamaha').replace(/\bcb125 td\b/, 'cb125') + ' ';
+  if (/\b(electric|niu|milk float)\b/.test(s)) return 'electric';
+  if (/\bhybrid\b/.test(s) && !/land rover hybrid/.test(s) || /\brx400 ?h\b/.test(s)) return 'hybrid';
+  if (/\b(diesel|tdi|tdci|tddi|cdi|cdti|dci|hdi|crd|jtd|jtdm|tid|sdi|dt|lxd|xnd|grd|td|td[56]|tdv[68]?|sdv[68]?|d-?4d|multijet|m-?jet|ecoblue|\d{2,3}tdi|\d{2,3}cdi)\b|\d(td|tdi)\b|turbo d\b/.test(s)) return 'diesel';
+  if (/\b(bmw|mercedes|audi|volvo)\b.*\b\d{3}d\b/.test(s) || /\b\d{2}d van\b|\bvan \d{2}d\b/.test(s)) return 'diesel';
+  return 'petrol';
+};
+
 // Flatten the sales into one list
 const ALL = [];
 CLASSIC_SALES.forEach(s => s.lots.trim().split('\n').forEach(line => {
   const [lot, year, title, price, flag] = line.split('|');
   ALL.push({ sale: s.sale, house: s.house, fees: s.fees, saleName: s.name, url: s.url, lot, year: year ? +year : null, title, price: +price, bad: flag === 'x',
-    c: compact(title).replace(/^landrover(?=rangerover)/,''), w: words(title) });
+    c: compact(title).replace(/^landrover(?=rangerover)/,''), w: words(title), fuel: fuelOf(title) });
 }));
 const HOUSES = [...new Set(CLASSIC_SALES.map(s => s.house))];
 const ym = k => new Date(k.slice(0,7) + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -109,22 +121,28 @@ function match(q){
   if (!hits.length) hits = ALL.filter(r => qw.every(w => r.w.some(x => x.startsWith(w))));
   return hits;
 }
-function find(q, y1, y2){
-  let hits = match(q), note = '';
+function find(q, y1, y2, fuel){
+  let hits = match(q), notes = [];
   if (y1 || y2) {
     const inYears = hits.filter(r => r.year && (!y1 || r.year >= y1) && (!y2 || r.year <= y2));
     if (inYears.length || !hits.length) hits = inYears;
-    else note = 'None sold from those years, so this shows all years.';
+    else notes.push('None sold from those years, so this shows all years.');
   }
+  if (fuel) {
+    const f = hits.filter(r => r.fuel === fuel);
+    if (f.length || !hits.length) hits = f;
+    else notes.push('None found listed as ' + fuel + ', so this shows all fuel types.');
+  }
+  const note = notes.join(' ');
   return { note, hits: hits.sort((a,b) => b.sale.localeCompare(a.sale) || b.price - a.price) };
 }
 const pct = (a, p) => { const i = (a.length-1)*p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi]-a[lo])*(i-lo); };
 
-function show(q, y1, y2){
-  const { hits, note } = find(q, y1, y2);
-  const label = esc(q) + (y1||y2 && !note ? ` (${y1||'any'}–${y2||'any'})` : '');
+function show(q, y1, y2, fuel){
+  const { hits, note } = find(q, y1, y2, fuel);
+  const label = esc(q) + ((y1||y2) && !/years/.test(note) ? ` (${y1||'any'}–${y2||'any'})` : '') + (fuel && !/fuel/.test(note) ? ', ' + fuel : '');
   if (!hits.length) {
-    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length.toLocaleString("en-GB")} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
+    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, widen the years or choose any fuel. The data covers ${ALL.length.toLocaleString("en-GB")} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
     return;
   }
   const good = hits.filter(r => !r.bad), p = good.map(r => r.price).sort((a,b) => a-b);
@@ -141,7 +159,7 @@ function show(q, y1, y2){
         <div class="stat"><div class="k">Highest</div><div class="v">${gbp(hi)}</div></div>
       </div>
       ${p.length > 1 ? `<div class="bar">${wide?`<i style="left:${pos(q1)}%;width:${(pos(q3)-pos(q1)).toFixed(1)}%"></i>`:''}<b style="left:${pos(med)}%"></b></div><div class="bl"><span>${gbp(lo)}</span><span>${gbp(hi)}</span></div>` : ''}
-      ${note?`<p class="src"><b>${note}</b></p>`:''}<div class="feenote"><b>Are buyer's fees included?</b> Prices from Anglia Car Auctions and Morris Leslie <b>include</b> the buyer's fees (premium). Prices from Mathewsons are the "sold for" figure shown on their site, so buyer's fees <b>may be extra</b>. Each sale below is labelled.${(()=>{const m=good.filter(r=>r.fees!=='inc').length;return m?` ${m} of these ${good.length} prices may not include fees, so the true cost to the buyer could be a little higher.`:' All of these prices include fees.'})()}</div><p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are real UK auction results from ${houseList}. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.</p></div>`;
+      ${note?`<p class="src"><b>${note}</b></p>`:''}<div class="feenote"><b>Are buyer's fees included?</b> Prices from Anglia Car Auctions and Morris Leslie <b>include</b> the buyer's fees (premium). Prices from Mathewsons are the "sold for" figure shown on their site, so buyer's fees <b>may be extra</b>. Each sale below is labelled.${(()=>{const m=good.filter(r=>r.fees!=='inc').length;return m?` ${m} of these ${good.length} prices may not include fees, so the true cost to the buyer could be a little higher.`:' All of these prices include fees.'})()}</div><p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are real UK auction results from ${houseList}. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.${fuel ? ' Fuel type is worked out from the auction listing (for example TDI, CDI or Diesel means diesel); listings that don\'t say are counted as petrol.' : ''}</p></div>`;
   }
   h += `<div class="card"><h2>Sales</h2><table class="sales"><thead><tr><th>Auction</th><th>Year</th><th>Vehicle</th><th class="p">Sold for</th></tr></thead><tbody>${
     hits.map(r => `<tr><td data-label="Auction">${esc(r.house)}<br><a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a> <span class="src">lot ${esc(r.lot)}</span></td><td data-label="Year">${r.year||'–'}</td><td data-label="Vehicle">${esc(r.title)}</td><td class="p" data-label="Sold for">${gbp(r.price)}<br><span class="fee ${r.fees==='inc'?'inc':'exc'}">${r.fees==='inc'?'incl. buyer\'s fees':'buyer\'s fees may be extra'}</span>${r.bad?' <span class="src">(looks like an error on the auction page, not counted)</span>':''}</td></tr>`).join('')
@@ -152,20 +170,16 @@ function show(q, y1, y2){
 function run(push){
   const q = $('#q').value.trim();
   const yv = id => { const n = parseInt($(id).value, 10); return n >= 1880 && n <= CY + 1 ? n : null; };
-  const y1 = yv('#y1'), y2 = yv('#y2');
+  const y1 = yv('#y1'), y2 = yv('#y2'), fuel = FUELS[$('#fuel').value] || '';
   if (!q) { $('#out').innerHTML = '<div class="card err">Type a make and model, for example MGB GT.</div>'; return; }
-  show(q, y1, y2);
-  if (push) { const u = new URLSearchParams({ q }); if (y1) u.set('from', y1); if (y2) u.set('to', y2); history.replaceState(null, '', '?' + u); }
+  show(q, y1, y2, fuel);
+  if (push) { const u = new URLSearchParams({ q }); if (y1) u.set('from', y1); if (y2) u.set('to', y2); if (fuel) u.set('fuel', fuel); history.replaceState(null, '', '?' + u); }
 }
 $('#f').addEventListener('submit', e => { e.preventDefault(); run(true); });
 
-['MGB GT','Morris Minor','Porsche 911','Jaguar E Type','Triumph TR6','Land Rover 88','Mini Cooper','Mercedes SL','Jaguar XK8','Ford Escort']
-  .forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
-    b.onclick = () => { $('#q').value = t; $('#y1').value = $('#y2').value = ''; run(true); }; $('#chips').append(b); });
-
-// Opened from a reg check: classic.html?q=MG%20B&from=1970&to=1976
+// Opened from a reg check: classic.html?q=MG%20B&from=1970&to=1976&fuel=petrol
 const P = new URLSearchParams(location.search);
-if (P.get('q')) { $('#q').value = P.get('q'); $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; run(false); }
+if (P.get('q')) { $('#q').value = P.get('q'); $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; $('#fuel').value = FUELS[P.get('fuel')] || ''; run(false); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
