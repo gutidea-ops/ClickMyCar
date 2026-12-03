@@ -122,7 +122,7 @@ function show(q, y1, y2){
   const { hits, note } = find(q, y1, y2);
   const label = esc(q) + (y1||y2 && !note ? ` (${y1||'any'}–${y2||'any'})` : '');
   if (!hits.length) {
-    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
+    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length.toLocaleString("en-GB")} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
     return;
   }
   const good = hits.filter(r => !r.bad), p = good.map(r => r.price).sort((a,b) => a-b);
