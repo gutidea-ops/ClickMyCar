@@ -1,9 +1,613 @@
-// Classic car sale prices from Morris Leslie classic auctions (Errol, Perth).
-// Source: https://auction.morrisleslie.com/classic-auction-results  (read 3 Dec 2026)
-// Each line: lot | year (blank if not given or clearly wrong) | make and model | price paid in £ (includes buyer's fees) | x = suspected data error on the source page, left out of values
+// UK classic car auction results (UK auction houses only for now).
+// Sources (read 3 Dec 2026):
+//   Morris Leslie, Errol, Perth: https://auction.morrisleslie.com/classic-auction-results  (price includes buyer's fees)
+//   Mathewsons, Pickering, North Yorkshire: https://www.mathewsons.co.uk/auction-results  (price as shown by Mathewsons: 'Sold for')
+// Vehicles only: memorabilia, number plates, trailers and parts are left out, as are lots sold with no price shown.
+// Each line: lot | year (blank if not given or clearly wrong) | make and model | price in £ | x = suspected data error on the source page, left out of values
 // To add a new sale: copy one block, change sale/name/url and paste the new lines.
 const CLASSIC_SALES = [
-{sale:'2026-11',name:'November 2026',url:'https://auction.morrisleslie.com/november-2026',lots:`
+{sale:'2026-10',house:'Mathewsons',fees:'sold',name:'October 2026 Classic Vehicles',url:'https://www.mathewsons.co.uk/auction/details/-october-classic-vehicles--memorabilia-auction?au=130',lots:`
+2|1981|Triumph TR7 Convertible|9500
+3|1956|New Hudson|390
+4|1995|Lotus Esprit S4S|27000
+6|2005|Subaru Impreza WRX Turbo|5100
+7|1958|BSA|4800
+8|1972|Land Rover 88in 4 Cyl|7700
+11|1968|Honda CB450 K1|1900
+12|1961|Ford Zephyr|5500
+14|1933|Singer Nine|6000
+16|2008|Mercedes SLK 350 Auto|5100
+17|2006|Ford Transit 350 LWB|4500
+20|1990|Peugeot 205 GL|1600
+24|2010|Land Rover Range Rover SP HSE TDV8 A|3000
+26|1994|Jaguar XJ-S V12 Auto|7500
+30|2005|Mercedes CLK350 Avantgarde Auto|2300
+32|1963|Ford Zodiac|8600
+34|1962|Norton Navigator|3000
+36|1978|Leyland Cars Mini 1000|12800
+37|1982|Yamaha|3900
+38|2006|Santana PS10|3300
+39|1956|Ford|5100
+40|2006|Jaguar XJ Executive Tdvi Auto|1500
+42|2000|Ford Fiesta LX Zetec|2800
+44|1980|Triumph Dolomite Sprint|16750
+46|1998|Rover Mini Cooper|5600
+47|1997|Robin Hood|2300
+48|2006|Vauxhall Vectra Design Auto|6100
+50|1969|Jaguar E Type Fixed Head Coupe|45500
+52|1980|Suzuki Pe 175|2400
+53|1951|Douglas|4950
+54|1969|Jaguar E Type|26500
+56|1936|Austin|3578
+57|1972|Toyota Celica|23000
+58|1970|MG B Roadster|5750
+62|2008|Mercedes E220 Avantgarde CDI A|1000
+63|1982|Honda|2000
+64|1952|MG|6900
+68|1969|Jaguar E Type|29000
+69|1962|Bentley S3|17500
+70|1960|Land Rover Series 2|5300
+72|1975|Alfa Romeo|1400
+73|2009|Benelli Tornado Tre 900|3400
+74|1973|Volkswagen Delivery Van|6600
+77|1953|James Comet|1300
+80|1991|Toyota MR2 GT|10750
+82|2004|Audi TT|8300
+84|1992|Volkswagen Polo CL|3600
+85|1954|Austin A40|2500
+86|2003|Audi S8 4.2 Quattro Auto|7900
+88|1994|Rover Metro S|3200
+89|1960|BMW R60|6600
+90|2004|Audi TT Quattro (250 BHP)|5400
+91|1993|Mercedes 320 Ce Cabriolet A|6500
+92|1963|Bedford|7700
+93|1939|Fordson N|2000
+94|1992|Nissan New Cabstar Pick-Up|11600
+96|2011|Aston Martin Rapide V12 Auto|15000
+97|1972|Yamaha RT360|1500
+98|1962|Vauxhall Cresta|13250
+106|1983|Porsche 924|4700
+108|2003|Citroen Berlingo Multispace Forte|900
+110|1958|Excelsior S8 Super Talisman|2250
+112|2022|MAN Tge 3.140 Lion XP Auto|29000
+114|1997|Mazda MX-3 Auto|4000
+115|2004|MG TF|3600
+116|1998|Rover Mini Paul Smith|10500
+118|1972|Zip Silverstone Racing Kart|700
+120|2007|Mercedes C180 Kompressor SE|800
+122|1936|Fiat Topolino|6200
+128|2003|Land Rover Discovery TD5 Gs|4400
+129|1960|Ford Zodiac|10000
+131|1977|Kawasaki KH675|13000
+132|1988|Volkswagen Scirocco GT|4000
+134|1989|Peugeot 205 GTI|8200
+136|1961|Rover 100|2900
+137|1962|BSA B40 Star|2300
+138|1966|Ford Anglia|6000
+142|2006|Ford Mondeo ST220|6000
+143|1974|Suzuki GT550|5000
+144|2005|Ford Mondeo|5750
+146|2000|Subaru Impreza P1|30000
+150|2018|BMW G 310 R|2000
+152|1959|Ford Popular|4500
+153|1997|Rover 825 Sterling Auto|4800
+154|2004|Porsche 911 Carrera 4S Tip S|10000
+156|2005|Land Rover Discovery 3 TDV6|6000
+158|1995|Audi Cabriolet Auto|1400
+159|1990|HMW 235|2750
+162|2003|Volkswagen Golf GTI|2100
+164|1972|Land Rover 88in 4 Cyl|3700
+165|1935|Singer LE Mans 1.5 Litre|30000
+166|2011|Citroen DS3 Dsport|3100
+168|1973|Honda Cb 175|2600
+170|1995|Fiat Ducato 10 MWB|2100
+172|1957|Austin A35|4450
+178|1975|Rolls-Royce|9500
+180|1991|Peugeot|700
+182|1969|Jaguar 2+2 E Type|28000
+184|1972|Rover 3500 Auto|17500
+185|1953|BSA Wingwheel|1100
+186|1983|Ford Fiesta GL|4000
+188|2005|Ford Mondeo Ghia X|3000
+190|1998|BMW 540I Auto|3900
+194|2008|Mini One|1400
+196|2004|Honda Goldwing GL1800|5600
+198|1999|Jeep Cherokee|3400
+200|1985|Austin Mini 1000 City E|8500
+201|2005|Bentley Continental Flying Spur A|9000
+202|2005|Aston Martin DB9|20000
+203|1993|Kawasaki AR50-C9|3500
+204|1968|Jaguar E Type|32000
+207|2000|Kawasaki ZX400-L9|950
+208|1946|Morris Y Type Van|8500
+209|2007|Land Rover Range Rover Vogue SE A TD V8|3600
+210|1992|Sebring Sx|12250
+211|1990|Audi Quattro Turbo 20V|65500
+212|2004|Mercedes SL500 Auto|5200
+215|1996|Honda CR250|1850
+216|2015|Toyota GT86 Giallo D-4S|13500
+217|1986|Mercedes 300 SE Auto|3000
+218|1981|Ford Fiesta Supersport|18600
+222|1998|Toyota Avensis S|3900
+224|1997|BMW 323I|2100
+226|2001|Volkswagen Golf V6 4MOTION|2950
+228|1965|Daimler|5500
+230|1968|Daimler V8 250|12200
+231|2024|Jiajue|800
+234|1981|Ford Capri S|6800
+238|1980|Honda Cb 900FA|4200
+244|1979|Ford Capri S|10500
+245|1977|Bultaco 325 Sherpa|1700
+246|2006|Lexus|3600
+252|1937|Rudge|6300
+254|2005|BMW K 1200 GT|1000
+256|1998|Vauxhall Corsa Breeze Hi-Torq|750
+257|1978|MG B|12500
+260|1989|Lotus Esprit Turbo|28200
+264|1979|Lincoln|11600
+265|1975|Montesa Cota 248|800
+268|1979|Ford Escort RS Custom|16000
+270|1973|Volkswagen 1200 Beetle|14000
+272|1994|Rover Mini Sprite|3200
+274|1992|Daimler Double Six Auto|12000
+276|1990|Reliant Scimitar SS1|3300
+278|1978|Honda CB550 Four|2400
+282|1960|Bentley|9600
+288|1967|BSA Trials B40|1700
+290|1958|Austin A35|2600
+294|1965|Lotus Cortina|21000
+296|2007|Ford Mondeo ST Tdci|2100
+298|1958|Triumph 3TA Twenty One|1700
+301|2000|Jaguar XK8 Convertible Auto|4000
+302|1969|Jaguar 2.4/240|10900
+303|2000|Gas Gas|1000
+304|2009|BMW 320I ES|1800
+305|2001|Honda CR125|1400
+306|1969|Ford Cortina|12750
+307|1991|Volkswagen Golf GTI|15000
+308|1960|Triumph Tiger 110|2850
+316|1956|MG A Roadster|16600
+320|1955|Triumph TR2|14000
+322|1949|Massey Ferguson|2300
+325|1973|Rover 3.5 Litre Auto|13000
+326|2015|Honda Civic I-Dtec Sr|5750
+327|1961|Vespa (Douglas)|2300
+328|1959|Norton Dominator|2600
+330|1955|MG T F|14000
+332|1952|Jowett Javelin|4500
+337|1964|Citroen Ami 6|2350
+338|2001|Alfa Romeo GTV T.Spark|1100
+344|1983|Ford Escort RS 1600 I|27000
+346|2000|Skoda Felicia Classic|2000
+349|1953|Sun|1250
+352|2010|Chrysler 300C SRT CRD Auto|4100
+354|1972|Austin 8 Cwt Van|5500
+356|2002|Vauxhall Astra Club 8V|750
+357|1978|Honda CX500|1700
+360|1978|MG Midget 1500|2300
+364|1995|Toyota Hilux 4X4 Diesel|10100
+365|1975|Opel Kadett|3900
+367|2008|Volkswagen Tr-Porter T26 84 TDI SWB|10750
+368|1976|Bultaco Sherpa 350|2200
+370|1982|Rolls-Royce Silver Spirit|6000
+376|1979|Ford Escort|25250
+377|1974|Austin Maxi 1750|3500
+378|1988|Pontiac Fiero|2800
+379|1974|Vespa (Douglas)|2300
+380|1970|Ford Capri 3000 GT|10000
+386|2003|Suzuki|3400
+388|2000|Ford Racing Puma|12000
+390|1973|Rolls-Royce Silver Shadow|6000
+392|1975|Triumph Spitfire 1500|4300
+394|2000|Reliant Robin LX|1900
+396|2000|Mercedes ML 430 Auto|3600
+400|1973|Jensen Interceptor|11000
+402|1954|Citroen Light 15 Traction Avant|6100
+404|1980|Land Rover 88in 4 Cyl|8000
+405|2008|Mercedes Sprinter 311 CDI LWB|4200
+409|2004|Honda CRF450|1050
+410|1984|Renault 5 TL|10700
+416||MG ZT V6 190|2200
+418|1978|Honda|4300
+420|1993|Land Rover Discovery TDI|4800
+422|1975|Yamaha FS1E|5000
+426|1949|Chevrolet|21750
+430|1986|Jaguar 4.2 XJ6 Auto|8000
+432|1960|Austin Healey Sprite|7000
+434|1981|Renault 4 GT L|12700
+436|1994|Vauxhall Cavalier Turbo 4X4|35250
+438||Ford Fiesta Ghia|1700
+444|1973|MG B GT|8000
+445|2010|Harley-Davidson Xl 1200 N Nightster|3300
+447|2003|MG ZT-T+|2300
+450|1938|Austin 10|5300
+451|1996|Ducati Monster 600|1400
+452|1967|Ford 307E|7000
+454|1997|Ford Transit 80 SWB|6900
+455|1977|Triumph Trident T160|6300
+457|1999|Ford Fiesta Courier|2400
+458|1994|Rover Mini Sprite|2300
+461|1998|Demm|900
+462|1960|Ford Prefect|6000
+464|1958|Buick Special|10600
+466|2002|Jaguar S-Type V6 SE Auto|2250
+467|1959|Moto Guzzi Lodola 235|800
+468|1979|Ford Cortina GL MK 5|4600
+470|1994|Ford Granada Scorpio I A|2300
+471|1996|Subaru Justy Gx AWD|2300
+472|1935|Standard|2000
+476|1984|Volkswagen Golf Driver|5200
+477|1985|Moto Morini 3.5 Strada K2|800
+480|2006|Mini Cooper S|1900
+482|1923|Columbia 6|4300
+484|1975|MG B GT Limited Edition Jubilee|8000
+485|1976|Ford Transit MK1|7750
+486|1996|Land Rover 110 Defender Sw TDI|7000
+490|1991|Rover 216 GTI TC|7100
+491|1989|BMW 635 CSI Auto|19500
+492|1963|Austin Healey Sprite MK2 1100|4300
+496|1966|Triumph|5400
+498|1977|Triumph Dolomite 1850 HL|4900
+499|1980|Moto Morini 3.5 Sport|2200
+500|1973|Rover 3.5 Litre Auto|20000
+502|1963|Hillman Super Minx|5200
+504|1994|Reliant Rialto Estate SE|2800
+507|1955|Triumph|4600
+509||Montesa Childrens Trials Cota 25|350
+510|1994|Volkswagen Corrado VR6|14800
+511|1997|Mitsubishi Carisma Gli|600
+512|1966|Rover 3 Litre|12750
+514|2005|Toyota MR2 Roadster VVTI|3600
+516|1959|Rover 90|7500
+520|2004|Citroen C2 GT|6300
+522|1978|MG B|3000
+530|2003|Honda S2000|6350
+532|1972|Triumph Stag|8900
+534|1989|Volkswagen Golf GTI|4400
+538|1950|Ferguson Ted|2200
+539|1990|Porsche 944 S2|3900
+540|2005|Audi TT Auto|2100
+542|2008|Fiat Ducato 35 MAXI160 M-J LWB - Campervan|17750
+550|1991|Nissan Pulsar GTI R|12200
+552|2000|Rover 75 Connoisseur|5500
+555|1985|Honda XL250RF|2150
+556|2006|Audi|20250
+558|2015|Triumph Bonneville T 100 (865)|7500
+560|1963|Morris Minor 1000|4200
+561||Francis Barnett 39 JAP|700
+564|1999|BMW Z3|1300
+565|1997|Suzuki Gsf 600 V|1700
+566|2006|Mercedes CLK500 Avantgarde A|7600
+568|1995|BMW R 850 R|1900
+572|2005|Audi TT Quattro (250 BHP) Auto|3300
+573|1995|Audi RS2|36000
+574|1962|Morris J4 Bluebird Campervan|15000
+575|2008|Ducati 900S FF|3500
+576|1990|Rover Metro MG|9800
+577|1991|Suzuki LT50|1500
+578|1972|Triumph TR6|8750
+580|1981|Ford Escort L|14250
+581|2001|Kawasaki ZX900-E1|2000
+582|2005|MG ZT+ V6 190|3400
+584|2007|Alfa Romeo Spider JTS|9400
+586|1961|Massey Ferguson 35 Deluxe|7750
+588|1976|Kawasaki|6900
+590|2008|Fiat 500 Lounge M-JET RHD|850
+593|1948|Morris|8000
+594|1989|Volkswagen Caravelle 78PS|2900
+596|1996|Jaguar XJ6 Sport Auto|1900
+598|1972|Volkswagen Motor Caravan|9500
+599|2007|Secma Fun Extreme 500|3400
+601|1992|Kawasaki|3000
+602|2005|Audi TT Quattro Sport|10750
+604|1988|Porsche 924 S|9300
+606|2013|Mini Roadster Cooper|3600
+608|2004|MG TF|1000
+611|1971|Honda C90 Cub|2000
+616||Peugeot Moped|275
+620|1986|Volvo 240 GL|4000
+622|1966|MG B|13100
+623|1976|Triumph Stag Auto|13750
+625|1975|Suzuki RE5 Rotary|2850
+627|1975|Austin Mini Hustler|2000
+632|1988|Fiat X1/9|950
+634|2002|Mercedes|7100
+636|1986|Audi 100 Cd Auto|3000
+637|1963|Velocette LE|850
+638|2022|NIU Nqi GT Pro Cargo|600
+639|1996|Toyota Corolla Cd|1100
+640|2015|Mini Cooper Sd|5700
+642|1977|Triumph|4000
+644|2012|Jeep Grand Cherokee Limited CR|3200
+647|1963|Cotton Telstar MK2|2000
+648|1975|Suzuki RE5|4900
+649|2000|Mercedes CLK55 AMG Auto|1900
+650|1973|Volkswagen Karmann Ghia|7000
+654|1979|Lambretta Gp 200|2200
+656|1958|Wolseley 1500|6100
+657|2011|Jaguar XJ Portfolio V6 D Auto|4700
+660|2012|Mini Cooper S|3400
+662|1991|BMW 318I Auto|5000
+664|1936|Ford Cx Deluxe|6400
+666|2006|Mercedes E320 CDI Sport Auto|2700
+668|2005|BMW 630I Auto|2750
+670|1976|Triumph Spitfire 1500|5000
+672|2011|Mercedes ML350 Grd Edn CDI A|2400
+674|2007|Vauxhall Monaro V8 Vxr|14700
+676|1977|Triumph Spitfire 1500|4200
+678|1964|Lambretta|2700
+680|1991|Peugeot 205 GTI|7200
+682|1970|Challenger E-Type Replica|28300
+684|1947|Ferguson|3600
+686|1979|MG B GT|12500
+687|1977|Yamaha|3200
+688|1999|Mercedes SL320 Auto|5250
+693|2003|BMW 330 CI|3600
+694|2010|Triumph Thunderbird 1600|3900
+700|2009|Mini Cooper|3200
+702||Sherco 125 Trials|700
+704|1983|Ford Fiesta XR2|13250
+706|1992|Toyota Celica GT4 Turbo|5200
+708|1986|Harley-Davidson|3100
+710|2007|Mercedes SL350 Auto|9500
+712|2007|Lexus RX400 H SE CVT|2300
+713|1989|Ford Fiesta XR2|11000
+714|1998|BMW 328I Coupe|8300
+718|2013|Piaggio Vespa Px 125|2400
+720|1991|Bentley Turbo R Auto|6600
+723|1994|Ford Escort RS Cosworth|45000
+727|1965|BSA B40|1700
+733|2007|Mazda MX-5|7700
+737|1980|BMW|4000
+738|1954|Morris Minor|3200
+744|2008|Mazda MX-5|2700
+745|1960|Lambretta Li150|4600
+746|2006|Land Rover Range Rover V8 SC Auto|2500
+747|2012|Jaguar XK Portfolio Auto|10000
+749|1980|Ducati 900 SS|11250
+750|2009|Jaguar XK Portfolio Auto|11100
+754|2014|Toyota Landcruiser V8 D-4D Auto|60000
+756|1977|Jaguar 4.2 XJ6 L Auto|1100
+758|1975|Triumph Trident T 160V|4750
+760|2015|Renault Kangoo ML19 Dci|3700
+762|1957|Austin A55|1250
+764|1965|Daimler|3200
+765|1972|Hillman Imp Super|8200
+766|1971|Volkswagen Buggy|4200
+768|1983|Ford Escort RS 1600 I|19250
+772|1980|Rolls-Royce Silver Shadow 2|8250
+773|1997|Honda Vtr 1000 F|2300
+778|1948|Riley|5400
+779|1997|Yamaha Szr 660|600
+782|1969|Austin 8 Cwt Van|4100
+784|1978|MG B|3000
+786|1967|Austin Healey Sprite|2800
+787||Jawa Babbet|300
+788|2014|MG 6 S GT Turbo|1600
+790|1972|Ford Escort 1100 Standard|10000
+794|1953|Ford Zephyr|5250
+798|1960|Austin Healey Frogeye Sprite|8800
+800|1967|MG B|3400
+802|2008|BMW 130I M Sport|4100
+803|1974|MG B GT|5500
+804|1967|Austin Healey Sprite|2750
+810|2006|Subaru Legacy GT Spec B|3900
+816|2006|Volkswagen Passat|5500
+817|1939|MG Ta|15400
+820|1957|Norton Dominator|2600
+824|2002|Ford Puma 1.7 16V|3600
+825||Piaggio SI|250
+829|1965|Riley 1.5|7000
+830|2006|Smart Roadster Brabus Auto|5600
+832|2008|BMW Z4 SI Sport|3800
+834|2007|Mini Cooper S|4000
+838|1978|Rolls-Royce Silver Shadow 2|5000
+839||Honda Camino|500
+844|2006|Mini Cooper Park Lane|2700
+848|1997|Lotus Esprit Turbo GT3|19750
+857|1972|Lotus Elan + 2S 130|11250
+860|1976|MG Midget 1500|5200
+863|1997|Jeep Wrangler 2.5|9600
+864|2006|MG TF 120 CVT|3300
+868|1977|Suzuki|3100
+873|1950|Armstrong Siddeley|5500
+874|2004|Audi A8 TDI Quattro Auto|1000
+876|1952|Bentley|15800
+880|2004|Rover 75 Connoisseur Auto|1400
+886|1968|Daimler Sovereign|11000
+888|1966|Ford Corsair|3000
+891|1981|Yamaha|2800
+894|2002|Renault Clio Expression+ 16V|2400
+898|1981|Kawasaki|3200
+899|1995|Ford Transit 190 LWB - Tipper|4000`},
+{sale:'2026-11',house:'Mathewsons',fees:'sold',name:'October 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-october-timed-auction?au=133',lots:`
+10|2005|Smart Roadster 80 Auto|2900
+18|1999|Honda Civic VTI-S Jordan|8000
+45|1966|Morris Minor Traveller|10500
+78|1999|Peugeot 306 Rallye 16V|7000
+100|1963|AJS 14CSR|1900
+104|1938|Hillman Minx|250
+236|1977|Triumph Spitfire 1500|2000
+242|1991|Rover Mini Mayfair|5750
+250|1999|Subaru Impreza GL|500
+251|1959|Ford Popular|6500
+258|1963|Standard 10 Van|7000
+312|1981|MG B GT|5750
+348|1964|Jaguar MK II|12000
+384|1981|Land Rover 88in 4 Cyl|4500
+399|2005|BMW K 1200 Lt|1150
+403|2010|Land Rover Defender 110 Xs TDI D/C|17500
+442|2001|Mercedes SLK 320|1900
+456|1979|Vauxhall Viva 1300 L|6000
+562|1970|Morris Minor 1000|6500
+618|1960|Ariel|1400
+628|1988|Moto Guzzi Mkv LE Mans|2200
+699|2003|Jaguar S-Type V6 SE Auto|1800
+716|1972|Volkswagen 1303 Super Beetle|7750
+722|2016|Vauxhall Insignia Design Nav Cdti|3400
+730|1965|Ford Mustang|14500
+732|1975|MG B|6000
+822|1999|Honda Accord VTEC SE Exec Auto|2800
+846|2002|MG ZS|2500
+854|2008|Land Rover Range Rover SP HSE TDV8 A|2000
+856|1978|MG B|3500
+884|2016|Fiat Ducato 35 Multijet MWB|5750`},
+{sale:'2026-09',house:'Mathewsons',fees:'sold',name:'September 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-september-timed-auction?au=132',lots:`
+65|2004|Mini Cooper S|13250
+85|2004|Bentley Continental GT Auto|8500
+90|2001|Daimler V8 Auto|3000
+97|1966|Triumph|2050
+103|1995|Mitsubishi Lancer EVO 4|8500
+208|1996|Jaguar XK8 Convertible Auto|1000
+240|1984|Land Rover 90|11250
+270|1973|Ford Capri 1600 Xl|10000
+315|2003|Honda TRX400EX Sportrax|4000
+336|1949|Morris Dropside Lorry|5500
+376|2009|Kia Sportage Xs Crdi Auto|2000
+420|2002|Porsche Boxster 2.7|4500
+437|2001|Ford Mondeo Ghia X 24V|1550
+438|1960|Daimler SP 250|14000
+460|1996|Morgan 4/4|9250
+534|2003|Mercedes SL500 Auto|5500
+558|2000|Indian Chief|7000
+611|1968|Daimler V8 250|5500
+614|2010|Mercedes ML350 Sport CDI A|2000
+634|2016|Mini Countryman Cooper Sd|5000
+637|2004|Fiat Ducato Auto-Trail Chieftain Motorhome|10250
+656|1958|Standard Vanguard Van|12500
+664|1967|Sprite 250 Trials MK2|1700
+682|1964|Austin Healey 3000 BJ8|25000
+688|1952|Fordson Ice Cream Van|16500
+722|1964|Hillman Minx De-Luxe|2500
+790|2010|Bentley Continental Flying Spur A|8000
+816|1972|Aston Martin DBS V8|13500
+832|2013|Mercedes CLS350 AMG Sport|7000
+836|1989|Bentley Mulsanne S|15000
+839|2000|Honda CG125|2800
+841|1950|BSA A7 Star Twin|4700
+870|2007|Land Rover Range Rover Autobiography TDV8|2600
+871|2007|Harley-Davidson VRSCX|7500
+893|1974|MG B|8000`},
+{sale:'2026-08',house:'Mathewsons',fees:'sold',name:'July 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-july-timed-auction?au=127',lots:`
+22|1994|Renault Trafic Hds|3500
+28|2005|Ford Fiesta ST|5500
+36|1957|Bentley|13500
+62|1983|Kawasaki KC100|1250
+118|2004|MG TF|6000
+119|2003|Mercedes SL 350 Auto|3300
+122|1977|Honda CB750/4|3200
+144|1967|Bedford|5750
+162|2001|MG MGF|1000
+196|1975|Chevrolet GMC|8500
+210|1999|Rover Mini Cooper|9000
+242|1979|Triumph TR7|4000
+298|1960|Austin Healey Sprite|9250
+356|1987|Ford Capri 280|15000
+456|1964|Austin Mini 1000|12000
+534|2004|Audi RS6 Quattro Auto|13000
+544|1968|Volkswagen T2 Early Bay|7500
+574|1967|Morris Minor 1000|4100
+578|1960|Triumph TR3|10000
+598|1970|MG C GT|8000
+666|1954|Bedford Fire Engine|4000
+683|1994|Land Rover 90 Defender TDI|8500
+714|2004|Bentley Continental GT Auto|10000
+757|1935|Austin 12/6 Tourer|7000
+764|1984|Beety Royale Deville|3500
+784|2005|Bentley Continental GT Auto|12500
+808|2001|Audi TT Quattro (180 BHP)|1950
+814|1981|Porsche 924|2400
+821|2012|Honda Vt 1300 CX-A Fury|5750
+825|1983|Vauxhall Astra GTE|21000
+828|1972|Trident Venturer V6|10500`},
+{sale:'2026-06',house:'Mathewsons',fees:'sold',name:'June 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-june-timed-auction?au=126',lots:`
+22|1930|Singer|4000
+53|2004|Suzuki Jimny|6750
+58|2004|BMW Z4 2.2I SE|2200
+76|2008|Mazda MX-5|1500
+94|2000|Jaguar S-Type V6 SE Auto|1800
+103|1997|Jaguar XJ6 Sport Auto|1800
+112|1977|MG B Roadster|6000
+174|1959|Austin Healey|5250
+248|1980|Honda|3800
+325|1959|Lambretta Tv 175 Series 2|4150
+366|1974|Morris Marina 1.8 TC|6500
+408|1962|Austin Mini Seven|7000
+420|1969|Triumph TR6|12000
+460|1992|BMW R80RT With Sidecar|2000
+464|2013|Ford Focus ST-3 Turbo|5100
+478|1987|Austin Mini 1000 City E|7000
+488|1978|MG B GT|4000
+576|1978|Triumph Spitfire 1500|3500
+582|1968|Bedford Tk|8500
+654|1976|Norton Commando|3900
+659|1954|Triumph TR2|9000
+705|2004|Honda Accord VTEC SE Auto|1950
+720|1989|Jaguar XJ-S Auto|3000
+760|2004|Mercedes E270 CDI Avantgarde Auto|2200
+774|1971|MG B|12000
+780|2007|Jaguar S-Type Xs V6 Auto|1010
+790|2005|Mercedes SLK 350 Auto|7000
+889|1990|Mini Cooper|2350
+895|1989|Porsche 944 S2|3000`},
+{sale:'2026-05',house:'Mathewsons',fees:'sold',name:'May 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-may-timed-auction?au=123',lots:`
+20|2001|Ford Puma 1.7 16V|1750
+44|1969|MG C|9000
+86|1956|Ariel|1750
+97|1998|Mazda MX-5|10000
+140|1976|Kawasaki Z650 B1|3000
+148|1976|Cossack BMW R71 Replica Combination|2000
+176|1978|Laverda Jota|6500
+185|2024|Polaris Sportsman 570 Eps|6000
+188|2006|Ford Focus ST-2|7000
+212|1999|Alfa Romeo 166 V6 24V|2500
+229|1976|Suzuki T500|3000
+335|2005|Audi A4 S Line Quattro|4400
+346|1990|Ford Escort RS Turbo|11500
+368|1993|Ford Granada Scorpio I A|5800
+398|1971|Rover 3.5 Litre|5000
+402|1983|Ford Granada Ghia X|8000
+412|1972|Volkswagen Speedster 356 Replica|16250
+530|2003|Mercedes CLK270 CDI Avantgarde A|1250
+575|1960|Sunbeam Alpine MK1|4500
+584|1990|Alfa Romeo 2.0 Spider Quadrifoglio|8000
+734|1938|Morris|3500
+792||Honda CB400|450
+796|2011|Saab 9-3 Linear SE Turbo|2000
+810|1984|Volkswagen Golf Cabrio GTI|4000
+814|2004|Ford Focus ST170|1600
+849||Home Made 500CC Formula 3 Racing Car|1500`},
+{sale:'2026-03',house:'Mathewsons',fees:'sold',name:'March 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-march-timed-auction?au=120',lots:`
+136|1976|Suzuki 250|1000
+144|1998|Rover 214 SI|2000
+152|1979|Suzuki|3000
+208|1986|Vauxhall Cavalier GLS 1.8I|900
+212|1995|Rover 216 Convertible|1850
+414|1995|Volkswagen Caravelle SWB|4500
+518||Yamaha TTR125|1500
+594|1975|MG B|6000
+672|1955|Jaguar XK140|40500
+744|2003|BMW 318 CI Auto|1000
+746|2007|Jaguar S-Type Xs V6 Auto|1000
+804|1998|MG MGF 1.8I Vvc|800
+888|1999|Toyota Celica VVTI|1500`},
+{sale:'2026-02',house:'Mathewsons',fees:'sold',name:'February 2026 Timed Auction',url:'https://www.mathewsons.co.uk/auction/details/-february-timed-auction?au=119',lots:`
+36|1983|Colt Cordia Turbo|6000
+76|1970|Morris Minor|3000
+136|2009|Land Rover Range Rover Sport SE TDV6 A|2000
+138|1982|Ford Cortina GL|1000
+294|2002|Vauxhall Astra Club 8V|1010
+354|1952|Alvis|9500
+392|1965|Morris Minor 1000|2800
+430|1996|Saab 900 SE Turbo Auto|500
+522|1978|Honda|2100
+546|1980|Peugeot|4000
+596|1999|Rover Mini Cooper|7500
+606|1975|MG B GT|2500
+636|2000|Audi Cabriolet|1500
+`},
+
+{house:'Morris Leslie',fees:'inc',sale:'2026-11',name:'November 2026',url:'https://auction.morrisleslie.com/november-2026',lots:`
 701|2016|Standard Vanguard Phase 2|1300
 703|1939|Singer Nine Roadster|700
 704|1939|Austin 8 Tourer 4 Seater|450
@@ -88,7 +692,7 @@ const CLASSIC_SALES = [
 853|1975|Seddon Atkinson Lorry|1950
 854|1960|Austin FFK Lorry|6450
 `},
-{sale:'2026-09',name:'September 2026',url:'https://auction.morrisleslie.com/september-2026',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2026-09',name:'September 2026',url:'https://auction.morrisleslie.com/september-2026',lots:`
 700|2012|BMW R1000|1050
 701|1998|Suzuki GSXF 750|700
 702|1994|Yamaha TDM|650
@@ -204,7 +808,7 @@ const CLASSIC_SALES = [
 874|2003|Morgan 4/4|18490
 875|2012|Audi TT Quattro|4620
 `},
-{sale:'2026-05',name:'May 2026',url:'https://auction.morrisleslie.com/may-2026',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2026-05',name:'May 2026',url:'https://auction.morrisleslie.com/may-2026',lots:`
 696|2000|Ford Cougar|850
 697|2004|Volkswagen Beetle|750
 699|2001|Saab 9-3|750
@@ -310,7 +914,7 @@ const CLASSIC_SALES = [
 847|2004|Mercedes E Class|750
 848|2001|Jaguar XK8|2300
 `},
-{sale:'2026-02',name:'February 2026',url:'https://auction.morrisleslie.com/february-2026-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2026-02',name:'February 2026',url:'https://auction.morrisleslie.com/february-2026-results',lots:`
 706|1972|Rover 2000 TC|550
 707||Morris Minor|700
 708|2014|Trabant 601 S Kombi|1950
@@ -379,7 +983,7 @@ const CLASSIC_SALES = [
 814||Fairbanks Morse Z Engine|336
 815||Massey Harris No 2|480
 `},
-{sale:'2025-11',name:'November 2025',url:'https://auction.morrisleslie.com/november-2025-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2025-11',name:'November 2025',url:'https://auction.morrisleslie.com/november-2025-results',lots:`
 701|2001|Mercedes SLK|950
 702|2004|Mercedes S Class|1150
 703|1998|Fiat Coupe|450
@@ -448,7 +1052,7 @@ const CLASSIC_SALES = [
 806|1959|Austin A55|800
 811|2004|Ford Focus|3630
 `},
-{sale:'2025-09',name:'September 2025',url:'https://auction.morrisleslie.com/september-2025-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2025-09',name:'September 2025',url:'https://auction.morrisleslie.com/september-2025-results',lots:`
 700|2004|Mazda MX-5|850
 701|2003|Mercedes SLK|960
 702|2000|Jaguar XK8|950
@@ -539,7 +1143,7 @@ const CLASSIC_SALES = [
 843|2007|Jaguar XJ|2750
 844|1999|Saab 9-3|550
 `},
-{sale:'2025-05',name:'May 2025',url:'https://auction.morrisleslie.com/may-2025-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2025-05',name:'May 2025',url:'https://auction.morrisleslie.com/may-2025-results',lots:`
 701|1973|Triumph Spitfire|2250
 702|2001|Mercedes CLK 230|383.33
 703|2006|Toyota MR2|550
@@ -621,7 +1225,7 @@ const CLASSIC_SALES = [
 822|2007|Ford Focus|3740
 825|2005|MG ZS V6|1850
 `},
-{sale:'2025-02',name:'February 2025',url:'https://auction.morrisleslie.com/february-2025-classic-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2025-02',name:'February 2025',url:'https://auction.morrisleslie.com/february-2025-classic-results',lots:`
 642||Petter Universal Oil Engine|210
 644||Lister Junior Engine|210
 651|1942|Farmall Model A Tractor|725
@@ -695,7 +1299,7 @@ const CLASSIC_SALES = [
 852|1964|Morris WF Lorry|13706.25
 853|1982|Ford Transit|5500
 `},
-{sale:'2024-11',name:'November 2024',url:'https://auction.morrisleslie.com/november-2024-classic-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2024-11',name:'November 2024',url:'https://auction.morrisleslie.com/november-2024-classic-results',lots:`
 700|2002|Nissan Cabstar|2450
 703|1975|Morris Minor|1450
 704||Vauxhall Viva SL90|2450
@@ -775,7 +1379,7 @@ const CLASSIC_SALES = [
 849|1997|Rover 820 Si|2650
 851|2007|Mercedes|6880
 `},
-{sale:'2024-09',name:'September 2024',url:'https://auction.morrisleslie.com/september-2024-classic-results',lots:`
+{house:'Morris Leslie',fees:'inc',sale:'2024-09',name:'September 2024',url:'https://auction.morrisleslie.com/september-2024-classic-results',lots:`
 700|1992|Mercedes 300 CE|800
 701|1990|Mercedes 500 SL|1050
 702|2005|Mercedes E320 CDI Avantgarde Auto|200

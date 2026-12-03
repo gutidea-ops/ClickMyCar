@@ -57,7 +57,7 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 <main>
   <a class="back" href="./">← Back to reg check</a>
   <h1>🚘 Classic car value</h1>
-  <p class="intro">See what similar classics actually sold for at auction. Type a make and model, and optionally the years.</p>
+  <p class="intro">See what similar classics actually sold for at UK auctions. Type a make and model, and optionally the years.</p>
   <form id="f">
     <input id="q" placeholder="e.g. MGB GT, Porsche 911, Morris Minor" autocomplete="off" spellcheck="false" enterkeyhint="search">
     <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
@@ -86,10 +86,13 @@ const words = s => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
 const ALL = [];
 CLASSIC_SALES.forEach(s => s.lots.trim().split('\n').forEach(line => {
   const [lot, year, title, price, flag] = line.split('|');
-  ALL.push({ sale: s.sale, saleName: s.name, url: s.url, lot, year: year ? +year : null, title, price: +price, bad: flag === 'x',
+  ALL.push({ sale: s.sale, house: s.house, fees: s.fees, saleName: s.name, url: s.url, lot, year: year ? +year : null, title, price: +price, bad: flag === 'x',
     c: compact(title).replace(/^landrover(?=rangerover)/,''), w: words(title) });
 }));
-const firstSale = CLASSIC_SALES[CLASSIC_SALES.length-1].name, lastSale = CLASSIC_SALES[0].name;
+const HOUSES = [...new Set(CLASSIC_SALES.map(s => s.house))];
+const ym = k => new Date(k + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const keys = CLASSIC_SALES.map(s => s.sale).sort(), firstSale = ym(keys[0]), lastSale = ym(keys[keys.length-1]);
+const houseList = HOUSES.length > 1 ? HOUSES.slice(0,-1).join(', ') + ' and ' + HOUSES[HOUSES.length-1] : HOUSES[0];
 
 // A search word matches a word in the name exactly, or with a number straight after ("sl" matches "sl500" but not "slk")
 const wm = (q, t) => t === q || (t.startsWith(q) && /^\d/.test(t.slice(q.length)));
@@ -119,7 +122,7 @@ function show(q, y1, y2){
   const { hits, note } = find(q, y1, y2);
   const label = esc(q) + (y1||y2 && !note ? ` (${y1||'any'}–${y2||'any'})` : '');
   if (!hits.length) {
-    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length} lots from ${CLASSIC_SALES.length} sales, ${firstSale} to ${lastSale}.</p></div>`;
+    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, or widen the years. The data covers ${ALL.length} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
     return;
   }
   const good = hits.filter(r => !r.bad), p = good.map(r => r.price).sort((a,b) => a-b);
@@ -136,11 +139,11 @@ function show(q, y1, y2){
         <div class="stat"><div class="k">Highest</div><div class="v">${gbp(hi)}</div></div>
       </div>
       ${p.length > 1 ? `<div class="bar">${wide?`<i style="left:${pos(q1)}%;width:${(pos(q3)-pos(q1)).toFixed(1)}%"></i>`:''}<b style="left:${pos(med)}%"></b></div><div class="bl"><span>${gbp(lo)}</span><span>${gbp(hi)}</span></div>` : ''}
-      ${note?`<p class="src"><b>${note}</b></p>`:''}<p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are what buyers paid at Morris Leslie classic auctions, including buyer's fees. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.</p></div>`;
+      ${note?`<p class="src"><b>${note}</b></p>`:''}<p class="src">${p.length < 3 ? '<b>Only a few sales match, so treat this as a rough guide.</b> ' : ''}Prices are real UK auction results from ${houseList}. Morris Leslie prices include buyer's fees; Mathewsons prices are as shown by Mathewsons, which may not include fees. Condition, mileage and history make a big difference, so a car can be worth well above or below these figures. A search can also match related models, so check the list below.</p></div>`;
   }
   h += `<div class="card"><h2>Sales</h2><table class="sales"><thead><tr><th>Auction</th><th>Year</th><th>Vehicle</th><th class="p">Sold for</th></tr></thead><tbody>${
-    hits.map(r => `<tr><td data-label="Auction"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a> <span class="src">lot ${esc(r.lot)}</span></td><td data-label="Year">${r.year||'–'}</td><td data-label="Vehicle">${esc(r.title)}</td><td class="p" data-label="Sold for">${gbp(r.price)}${r.bad?' <span class="src">(looks like an error on the auction page, not counted)</span>':''}</td></tr>`).join('')
-  }</tbody></table><p class="src">Year is as listed by the auction house (sometimes the registration year). Source: <a href="https://auction.morrisleslie.com/classic-auction-results" target="_blank" rel="noopener">Morris Leslie classic auction results</a>.</p></div>`;
+    hits.map(r => `<tr><td data-label="Auction">${esc(r.house)}<br><a href="${r.url}" target="_blank" rel="noopener">${esc(r.saleName)}</a> <span class="src">lot ${esc(r.lot)}</span></td><td data-label="Year">${r.year||'–'}</td><td data-label="Vehicle">${esc(r.title)}</td><td class="p" data-label="Sold for">${gbp(r.price)}${r.bad?' <span class="src">(looks like an error on the auction page, not counted)</span>':''}</td></tr>`).join('')
+  }</tbody></table><p class="src">Year is as listed by the auction house (sometimes the registration year). Sources: <a href="https://auction.morrisleslie.com/classic-auction-results" target="_blank" rel="noopener">Morris Leslie</a> and <a href="https://www.mathewsons.co.uk/auction-results" target="_blank" rel="noopener">Mathewsons</a> auction results.</p></div>`;
   $('#out').innerHTML = h;
 }
 
