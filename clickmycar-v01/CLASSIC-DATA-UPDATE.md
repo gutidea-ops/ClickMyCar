@@ -49,7 +49,7 @@ That file holds one block per auction sale. UK auction houses only.
    node -e "eval(require('fs').readFileSync('public/classic-data.js','utf8').replace('const CLASSIC_SALES','global.C'));let n=0;C.forEach(s=>s.lots.trim().split('\n').forEach(l=>{const p=l.split('|');n++;if(p.length<4||isNaN(+p[3]))console.log('BAD',s.name,l)}));console.log(C.length,'sales',n,'lots')"
    ```
    (run from `clickmycar-v01/`). Fix any BAD line.
-7. In `public/sw.js`, bump the number at the end of the cache name (e.g. `clickmycar-v04-1` →
-   `clickmycar-v04-2`) so phones pick up the new data.
+7. In `public/sw.js`, bump the number at the end of the cache name (e.g. `clickmycar-v04-2` →
+   `clickmycar-v04-3`) so phones pick up the new data.
 8. Commit to `main` with a message listing the sales added, and push. Render redeploys from `main`.
    If nothing new was found, change nothing and do not commit.
