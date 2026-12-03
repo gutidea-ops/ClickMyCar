@@ -25,6 +25,7 @@ input{font:inherit;color:var(--text);background:var(--card);border:1px solid var
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
 select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:48px}
 form{margin-bottom:20px}
+.sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}.sharebar button{background:var(--card);color:var(--accent);border:1px solid var(--accent);min-height:44px;padding:0 18px;font-weight:600}.sharebar .shmsg{font-size:13px;color:var(--muted)}.sharebar input{flex:1 1 220px;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
@@ -217,6 +218,8 @@ function show(make, model, y1, y2, fuel){
     const med = pct(p,.5), lo = p[0], hi = p[p.length-1];
     const q1 = pct(p,.25), q3 = pct(p,.75), wide = p.length >= 4;
     const pos = v => hi > lo ? ((v-lo)/(hi-lo)*100).toFixed(1) : 50;
+    shareData = { title: 'ClickMyCar classic value: ' + q, text: q + ((y1||y2) ? ' (' + (y1||'any') + '–' + (y2||'any') + ')' : '') + ': typical value ' + gbp(med) + ' from ' + p.length + ' UK classic auction sale' + (p.length>1?'s':'') + '. See the sales on ClickMyCar:', url: location.href, live: true };
+    h += shareBar();
     h += `<div class="card"><h2>${label}: ${p.length} sale${p.length>1?'s':''} found</h2>
       <div class="stats">
         <div class="stat main"><div class="k">Typical value</div><div class="v">${gbp(med)}</div></div>
@@ -242,6 +245,21 @@ function run(push){
   if (push) { const u = new URLSearchParams(); if (make) u.set('make', make); if (model) u.set('model', model); if (y1) u.set('from', y1); if (y2) u.set('to', y2); if (fuel) u.set('fuel', fuel); history.replaceState(null, '', '?' + u); }
 }
 $('#f').addEventListener('submit', e => { e.preventDefault(); run(true); });
+
+// ---- Share: phone share sheet where available, otherwise copy the link ----
+let shareData = null;
+const shareBar = () => '<div class="sharebar"><button type="button" class="share">Share results</button><span class="shmsg" aria-live="polite"></span></div>';
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.sharebar .share'); if (!b || !shareData) return;
+  const bar = b.parentElement, msg = bar.querySelector('.shmsg');
+  if (navigator.share) {
+    try { await navigator.share({ title: shareData.title, text: shareData.text, url: shareData.live ? location.href : shareData.url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  if (shareData.live) shareData.url = location.href;
+  const all = shareData.text + '\n' + shareData.url;
+  try { await navigator.clipboard.writeText(all); msg.textContent = 'Link copied. Paste it into a message or email.'; }
+  catch { if (!bar.querySelector('input')) { const i = document.createElement('input'); i.readOnly = true; i.value = shareData.url; bar.appendChild(i); i.select(); } msg.textContent = 'Copy this link:'; }
+});
 
 // Opened from a reg check: classic.html?make=MG&model=B%20GT&from=1970&to=1976&fuel=petrol
 // (older links with ?q=MG%20B%20GT still work: the whole text goes in Model)
