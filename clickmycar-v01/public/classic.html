@@ -20,7 +20,7 @@ a{color:var(--accent)}
 .intro{color:var(--muted);font-size:14px;margin:0 0 16px}
 form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:48px}
-#q{flex:1 1 260px;min-width:0;font-size:17px}
+#mk,#md{flex:1 1 180px;min-width:0;font-size:17px}
 .yr{width:96px}
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
 select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:48px}
@@ -45,7 +45,10 @@ td.p{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-sp
 footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 @media (max-width:600px){
   main{padding:16px 16px 48px}h1{font-size:20px}
-  .yr{flex:1 1 0}
+  #mk,#md{flex:1 1 40%}
+  .yr{flex:1 1 25%;width:auto;min-width:0}
+  select{flex:1 1 25%;min-width:0}
+  form button{flex:1 1 100%}
   .sales thead{display:none}
   .sales,.sales tbody,.sales tr,.sales td{display:block;width:100%}
   .sales tr{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px}
@@ -58,9 +61,11 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
 <main>
   <a class="back" href="./">← Back to reg check</a>
   <h1>🚘 Classics &amp; Vintage Value Checker</h1>
-  <p class="intro">See what similar classics actually sold for at UK auctions. Type a make and model, and optionally the years and fuel type.</p>
+  <p class="intro">See what similar classics actually sold for at UK auctions. Enter a make and model (or just the make), and optionally the years and fuel type.</p>
   <form id="f">
-    <input id="q" placeholder="e.g. MGB GT, Porsche 911, Morris Minor" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <input id="mk" list="makes" placeholder="Make, e.g. MG" aria-label="Make" autocomplete="off" spellcheck="false">
+    <input id="md" placeholder="Model, e.g. B GT" aria-label="Model" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <datalist id="makes"></datalist>
     <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
     <input id="y2" class="yr" inputmode="numeric" maxlength="4" placeholder="Year to">
     <select id="fuel" aria-label="Fuel type"><option value="">Any fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select>
@@ -103,6 +108,14 @@ CLASSIC_SALES.forEach(s => s.lots.trim().split('\n').forEach(line => {
   ALL.push({ sale: s.sale, house: s.house, fees: s.fees, saleName: s.name, url: s.url, lot, year: year ? +year : null, title, price: +price, bad: flag === 'x',
     c: compact(title).replace(/^landrover(?=rangerover)/,''), w: words(title), fuel: fuelOf(title) });
 }));
+// Makes, for the suggestions list. Makes of more than one word are listed so they are not cut short.
+const MULTI = ['Land Rover','Range Rover','Austin Healey','Austin Morris','Rolls-Royce','Rolls Royce','Aston Martin','Alfa Romeo','Harley-Davidson','Vanden Plas','Moto Guzzi','Moto Morini','Royal Enfield','MV Agusta','Lea Francis','Armstrong Siddeley','Sunbeam Talbot','Talbot Sunbeam','Francis Barnett','London Taxi','Leyland Cars','Freight Rover','De Tomaso','Mercedes-Benz','David Brown','Gas Gas','Massey Ferguson','International Harvester'];
+const UPPER = ['AC','AJS','AWS','BMW','BSA','CCM','CZ','DAF','ERF','HMW','IZH','KTM','LDV','MAN','MG','MV Agusta','NIU','NSU','TVR'];
+const MULTI_C = MULTI.map(m => [compact(m), m.replace('Rolls Royce','Rolls-Royce')]);
+const makeOf = t => { const c = compact(t); const m = MULTI_C.find(([k]) => c.startsWith(k)); const w = m ? m[1] : t.split(' ')[0]; return UPPER.find(u => u.toLowerCase() === w.toLowerCase()) || w; };
+ALL.forEach(r => r.mk = makeOf(r.title));
+{ const cnt = {}; ALL.forEach(r => { const m = r.mk; cnt[m] = (cnt[m] || 0) + 1; });
+  $('#makes').innerHTML = Object.keys(cnt).filter(m => cnt[m] > 1 && /[a-z]/i.test(m)).sort((a,b) => a.localeCompare(b)).map(m => `<option value="${esc(m)}">`).join(''); }
 const HOUSES = [...new Set(CLASSIC_SALES.map(s => s.house))];
 const ym = k => new Date(k.slice(0,7) + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const keys = CLASSIC_SALES.map(s => s.sale).sort(), firstSale = ym(keys[0]), lastSale = ym(keys[keys.length-1]);
@@ -121,8 +134,24 @@ function match(q){
   if (!hits.length) hits = ALL.filter(r => qw.every(w => r.w.some(x => x.startsWith(w))));
   return hits;
 }
-function find(q, y1, y2, fuel){
-  let hits = match(q), notes = [];
+// Make: the listing starts with it (e.g. "MG", "Land Rover") or has it as whole words in the title.
+// Model: matched within that make's listings.
+function matchMakeModel(make, model){
+  if (!make) return match(model);
+  const cm = compact(make), mw = words(make);
+  // starts with the make, or has the make as whole words in the title (so "Mini" also finds "Austin Mini")
+  // (but not a different make that only shares the word, e.g. "Rover" doesn't bring in Land Rover or Range Rover)
+  const other = r => { const k = compact(r.mk); return k !== cm && !k.startsWith(cm) && words(r.mk).some(w => mw.includes(w)); };
+  const pool = ALL.filter(r => r.c.startsWith(cm) || compact(r.title).startsWith(cm) || (mw.length && mw.every(w => r.w.includes(w)) && !other(r)));
+  if (!model) return pool;
+  const cq = compact(model), qw = words(model).filter(w => !mw.includes(w));
+  let hits = pool.filter(r => qw.every(w => r.w.some(x => wm(w, x))));
+  if (!hits.length) hits = pool.filter(r => r.c.includes(cq));
+  if (!hits.length) hits = pool.filter(r => qw.every(w => r.w.some(x => x.startsWith(w))));
+  return hits;
+}
+function find(make, model, y1, y2, fuel){
+  let hits = matchMakeModel(make, model), notes = [];
   if (y1 || y2) {
     const inYears = hits.filter(r => r.year && (!y1 || r.year >= y1) && (!y2 || r.year <= y2));
     if (inYears.length || !hits.length) hits = inYears;
@@ -138,11 +167,12 @@ function find(q, y1, y2, fuel){
 }
 const pct = (a, p) => { const i = (a.length-1)*p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi]-a[lo])*(i-lo); };
 
-function show(q, y1, y2, fuel){
-  const { hits, note } = find(q, y1, y2, fuel);
+function show(make, model, y1, y2, fuel){
+  const q = [make, model].filter(Boolean).join(' ');
+  const { hits, note } = find(make, model, y1, y2, fuel);
   const label = esc(q) + ((y1||y2) && !/years/.test(note) ? ` (${y1||'any'}–${y2||'any'})` : '') + (fuel && !/fuel/.test(note) ? ', ' + fuel : '');
   if (!hits.length) {
-    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try fewer words (e.g. just the make), check the spelling, widen the years or choose any fuel. The data covers ${ALL.length.toLocaleString("en-GB")} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
+    $('#out').innerHTML = `<div class="card"><b>No auction sales found for ${label}.</b><p class="src">Try just the make, check the spelling, widen the years or choose any fuel. The data covers ${ALL.length.toLocaleString("en-GB")} lots from ${CLASSIC_SALES.length} UK sales (${houseList}), ${firstSale} to ${lastSale}.</p></div>`;
     return;
   }
   const good = hits.filter(r => !r.bad), p = good.map(r => r.price).sort((a,b) => a-b);
@@ -168,18 +198,19 @@ function show(q, y1, y2, fuel){
 }
 
 function run(push){
-  const q = $('#q').value.trim();
+  const make = $('#mk').value.trim(), model = $('#md').value.trim();
   const yv = id => { const n = parseInt($(id).value, 10); return n >= 1880 && n <= CY + 1 ? n : null; };
   const y1 = yv('#y1'), y2 = yv('#y2'), fuel = FUELS[$('#fuel').value] || '';
-  if (!q) { $('#out').innerHTML = '<div class="card err">Type a make and model, for example MGB GT.</div>'; return; }
-  show(q, y1, y2, fuel);
-  if (push) { const u = new URLSearchParams({ q }); if (y1) u.set('from', y1); if (y2) u.set('to', y2); if (fuel) u.set('fuel', fuel); history.replaceState(null, '', '?' + u); }
+  if (!make && !model) { $('#out').innerHTML = '<div class="card err">Enter a make (and model if you like), for example MG and B GT.</div>'; return; }
+  show(make, model, y1, y2, fuel);
+  if (push) { const u = new URLSearchParams(); if (make) u.set('make', make); if (model) u.set('model', model); if (y1) u.set('from', y1); if (y2) u.set('to', y2); if (fuel) u.set('fuel', fuel); history.replaceState(null, '', '?' + u); }
 }
 $('#f').addEventListener('submit', e => { e.preventDefault(); run(true); });
 
-// Opened from a reg check: classic.html?q=MG%20B&from=1970&to=1976&fuel=petrol
+// Opened from a reg check: classic.html?make=MG&model=B%20GT&from=1970&to=1976&fuel=petrol
+// (older links with ?q=MG%20B%20GT still work: the whole text goes in Model)
 const P = new URLSearchParams(location.search);
-if (P.get('q')) { $('#q').value = P.get('q'); $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; $('#fuel').value = FUELS[P.get('fuel')] || ''; run(false); }
+if (P.get('make') || P.get('model') || P.get('q')) { $('#mk').value = P.get('make') || ''; $('#md').value = P.get('model') || P.get('q') || ''; $('#y1').value = P.get('from') || ''; $('#y2').value = P.get('to') || ''; $('#fuel').value = FUELS[P.get('fuel')] || ''; run(false); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
