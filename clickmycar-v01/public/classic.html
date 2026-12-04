@@ -25,6 +25,8 @@ input{font:inherit;color:var(--text);background:var(--card);border:1px solid var
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 22px;min-height:48px;flex:0 0 auto;font-size:15px;cursor:pointer}
 select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:48px}
 form{margin-bottom:20px}
+/* British racing green */
+button.brg{background:#004225;color:#fff}button.brg:hover{filter:brightness(1.15)}
 .sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}.sharebar button{background:var(--card);color:var(--accent);border:1px solid var(--accent);min-height:44px;padding:0 18px;font-weight:600}.sharebar .shmsg{font-size:13px;color:var(--muted)}.sharebar input{flex:1 1 220px;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
@@ -74,7 +76,7 @@ footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted)}
     <input id="y1" class="yr" inputmode="numeric" maxlength="4" placeholder="Year from">
     <input id="y2" class="yr" inputmode="numeric" maxlength="4" placeholder="Year to">
     <select id="fuel" aria-label="Fuel type"><option value="">Any fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select>
-    <button>Check value</button>
+    <button class="brg">Check value</button>
   </form>
   <div id="out"></div>
   <footer>ClickMyCar v04 · Classics &amp; Vintage Value Checker</footer>
