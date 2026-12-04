@@ -40,6 +40,6 @@ Updating later: change files in GitHub and Render redeploys by itself.
 Visitors only see a short message. The full reason is in the Render **Logs** tab: look for lines starting `[DVLA lookup failed]` or `[MOT lookup failed]`, and for a `SETUP PROBLEMS` block at the top, which names any setting that is missing or pasted into the wrong box (it never prints the values). To see full details on the page while you fix something, add the setting `DEBUG_ERRORS` = `1`, and remove it afterwards.
 
 ## Road tax rates
-All rates are in `public/tax.js`. Update the numbers there every April (source: https://www.gov.uk/vehicle-tax-rate-tables).
+All rates are in `public/tax.js`, one set per tax year with the date it takes effect; the app switches automatically each 1 April. Yearly routine: see `TAX-RATES-UPDATE.md`.
 
 Keys live in `.env` (never commit it). On a host, set the same values as environment variables.

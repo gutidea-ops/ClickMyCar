@@ -98,7 +98,7 @@ function render(d, opts = {}){
     ${tx&&tx.headline?`<span class="pill info">Road tax: ${esc(tx.headline)}</span>`:''}
     <span class="pill ${cls(dv.motStatus)}">MOT: ${esc(dv.motStatus||'?')}${dv.motExpiryDate?' (expires '+fmt(dv.motExpiryDate)+')':''}</span></div>`;
 
-  if (tx) h += `<details class="card"><summary><h2>Road tax</h2></summary>${tx.basis?`<p class="src" style="margin:0 0 8px">${esc(tx.basis)}</p>`:''}${tx.rows.length?`<table class="t"><tr><th>Option</th><th>Cost</th></tr>${tx.rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b>${r[2]?` <span class="src">${r[2]}</span>`:''}</td></tr>`).join('')}</table>`:''}${tx.notes.map(n=>`<p class="src">${esc(n)}</p>`).join('')}<p class="src">Rates checked ${TAX.asOf} from <a href="${TAX.source}" target="_blank" rel="noopener">GOV.UK</a>. They change each April.</p></details>`;
+  if (tx) h += `<details class="card"><summary><h2>Road tax</h2></summary>${tx.basis?`<p class="src" style="margin:0 0 8px">${esc(tx.basis)}</p>`:''}${tx.rows.length?`<table class="t"><tr><th>Option</th><th>Cost</th></tr>${tx.rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b>${r[2]?` <span class="src">${r[2]}</span>`:''}</td></tr>`).join('')}</table>`:''}${tx.notes.map(n=>`<p class="src">${esc(n)}</p>`).join('')}<p class="src">${TAX.label} rates, ${TAX.note} (<a href="${TAX.source}" target="_blank" rel="noopener">source</a>). Rates change every 1 April.</p></details>`;
 
   // Vehicle details: fixed list, in this order. DVLA first, DVSA MOT as fallback.
   const v = dv || {}, m = mot || {};

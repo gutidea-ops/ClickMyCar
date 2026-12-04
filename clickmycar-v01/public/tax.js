@@ -1,65 +1,124 @@
 // ClickMyCar v04: road tax (VED) calculator, including the historic vehicle tax class.
-// Rates from the GOV.UK vehicle tax rate tables (checked 1 Dec 2026):
-//   cars from 1 Apr 2017, cars 1 Mar 2001 - 31 Mar 2017, cars and vans before 1 Mar 2001,
-//   motorhomes, light goods vehicles, motorcycles and tricycles.
-// >>> Update the numbers below every April when the rates change. <<<
+//
+// RATE SETS: one per tax year, each with the date it takes effect. The app picks the newest set whose
+// 'from' date has been reached (UK time), so next year's rates can be added as soon as they are
+// announced and they switch on automatically on 1 April. See TAX-RATES-UPDATE.md for the yearly routine.
+// Test a future date with ?taxdate=2027-04-01 in the page address.
 //
 // Every rate is [12-month single, 12-month Direct Debit, 12 monthly DD total, 6-month single, 6-month DD]
 // (null = not available).
 
-const TAX = {
-  asOf: '1 Dec 2026',
-  source: 'https://www.gov.uk/vehicle-tax-rate-tables',
+// Builds the five payment options from the 12-month rate, the way DVLA does:
+// 12-month DD = same, monthly DD total = +5%, 6-month = 55%, 6-month DD = 52.5%. sixMonth=false where GOV.UK says N/A.
+const r2 = x => Math.round(x * 100 + 1e-6) / 100;
+const ved = (y, sixMonth = true) => [y, y, r2(y * 1.05), sixMonth ? r2(y * 0.55) : null, sixMonth ? r2(y * 0.525) : null];
 
-  // Cars first registered on or after 1 April 2017
-  cars2017: {
-    standard: [200, 200, 210, 110, 105],            // second payment onwards
-    expensive: [640, 640, 672, 352, 336],           // list price over £40,000 (£50,000 electric), 5 years from 2nd payment
-    // First-year rate by CO2: [max g/km, petrol / RDE2 diesel / alt fuel / electric, other diesel]
-    firstYear: [
-      [0, 10, 10], [50, 115, 135], [75, 135, 280], [90, 280, 365], [100, 365, 405],
-      [110, 405, 455], [130, 455, 560], [150, 560, 1410], [170, 1410, 2270],
-      [190, 2270, 3420], [225, 3420, 4850], [255, 4850, 5690], [Infinity, 5690, 5690]
-    ]
+const RATE_SETS = [
+  {
+    from: '2026-04-01', label: '2026–27',
+    note: 'checked 1 Dec 2026 from the GOV.UK vehicle tax rate tables',
+    source: 'https://www.gov.uk/vehicle-tax-rate-tables',
+    rates: {
+      // Cars first registered on or after 1 April 2017
+      cars2017: {
+        standard: [200, 200, 210, 110, 105],            // second payment onwards
+        expensive: [640, 640, 672, 352, 336],           // list price over £40,000 (£50,000 electric), 5 years from 2nd payment
+        // First-year rate by CO2: [max g/km, petrol / RDE2 diesel / alt fuel / electric, other diesel]
+        firstYear: [
+          [0, 10, 10], [50, 115, 135], [75, 135, 280], [90, 280, 365], [100, 365, 405],
+          [110, 405, 455], [130, 455, 560], [150, 560, 1410], [170, 1410, 2270],
+          [190, 2270, 3420], [225, 3420, 4850], [255, 4850, 5690], [Infinity, 5690, 5690]
+        ]
+      },
+    
+      // Cars first registered 1 March 2001 - 31 March 2017, by CO2 band: [band, label, max g/km, rate]
+      cars2001: [
+        ['A', 'up to 100 g/km', 100, [20, 20, 21, null, null]],
+        ['B', '101-110 g/km', 110, [20, 20, 21, null, null]],
+        ['C', '111-120 g/km', 120, [35, 35, 36.75, null, null]],
+        ['D', '121-130 g/km', 130, [170, 170, 178.5, 93.5, 89.25]],
+        ['E', '131-140 g/km', 140, [200, 200, 210, 110, 105]],
+        ['F', '141-150 g/km', 150, [225, 225, 236.25, 123.75, 118.13]],
+        ['G', '151-165 g/km', 165, [275, 275, 288.75, 151.25, 144.38]],
+        ['H', '166-175 g/km', 175, [325, 325, 341.25, 178.75, 170.63]],
+        ['I', '176-185 g/km', 185, [360, 360, 378, 198, 189]],
+        ['J', '186-200 g/km', 200, [410, 410, 430.5, 225.5, 215.25]],
+        ['K', '201-225 g/km', 225, [445, 445, 467.25, 244.75, 233.63]],
+        ['L', '226-255 g/km', 255, [760, 760, 798, 418, 399]],
+        ['M', 'over 255 g/km', Infinity, [790, 790, 829.5, 434.5, 414.75]]
+      ],
+    
+      // Cars and light goods vehicles before 1 March 2001 (and motorhomes up to 3,500kg): by engine size
+      engine: { upTo1549: [230, 230, 241.5, 126.5, 120.75], over1549: [375, 375, 393.75, 206.25, 196.88] },
+    
+      // Light goods vehicles (vans up to 3,500kg) registered on or after 1 March 2001
+      lgv: { standard: [360, 360, 378, 198, 189], euro: [140, 140, 147, 77, 73.5] },
+    
+      // Motorcycles (with or without sidecar), by engine size
+      motorcycle: {
+        zero: [27, 27, 28.35, null, null],
+        upTo150: [27, 27, 28.35, null, null],
+        upTo400: [59, 59, 61.95, 32.45, 30.98],
+        upTo600: [90, 90, 94.5, 49.5, 47.25],
+        over600: [125, 125, 131.25, 68.75, 65.63]
+      },
+      // Tricycles not over 450kg unladen
+      tricycle: { small: [27, 27, 28.35, null, null], other: [125, 125, 131.25, 68.75, 65.63] },
+    
+      // Motorhomes over 3,500kg revenue weight
+      motorhomeHeavy: [177, 177, 185.85, 97.35, 92.93]
+    }
   },
+  {
+    // Announced at Budget 2026 (28 Oct 2026): RPI uprating from 1 April 2027.
+    // 12-month rates from HMRC's 'Budget 2026 – Overview of tax legislation and rates', Annex A (checked 4 Dec 2026).
+    from: '2027-04-01', label: '2027–28',
+    note: 'as published by HMRC at Budget 2026 (Annex A), checked 4 Dec 2026',
+    source: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+    rates: {
+      cars2017: {
+        standard: ved(210),
+        expensive: ved(210 + 460),                   // standard rate + £460 expensive car supplement
+        // First-year rate by CO2: [max g/km, petrol / RDE2 diesel / alt fuel / electric, other diesel (one band up)]
+        firstYear: [
+          [0, 10, 10], [50, 120, 140], [75, 140, 295], [90, 295, 380], [100, 380, 425],
+          [110, 425, 475], [130, 475, 585], [150, 585, 1475], [170, 1475, 2375],
+          [190, 2375, 3575], [225, 3575, 5070], [255, 5070, 5950], [Infinity, 5950, 5950]
+        ]
+      },
+      cars2001: [
+        ['A', 'up to 100 g/km', 100, ved(20, false)],
+        ['B', '101-110 g/km', 110, ved(20, false)],
+        ['C', '111-120 g/km', 120, ved(35, false)],
+        ['D', '121-130 g/km', 130, ved(180)],
+        ['E', '131-140 g/km', 140, ved(210)],
+        ['F', '141-150 g/km', 150, ved(235)],
+        ['G', '151-165 g/km', 165, ved(290)],
+        ['H', '166-175 g/km', 175, ved(340)],
+        ['I', '176-185 g/km', 185, ved(375)],
+        ['J', '186-200 g/km', 200, ved(430)],
+        ['K', '201-225 g/km', 225, ved(465)],
+        ['L', '226-255 g/km', 255, ved(795)],
+        ['M', 'over 255 g/km', Infinity, ved(825)]
+      ],
+      engine: { upTo1549: ved(240), over1549: ved(390) },
+      lgv: { standard: ved(375), euro: ved(140) },
+      motorcycle: { zero: ved(28, false), upTo150: ved(28, false), upTo400: ved(62), upTo600: ved(94), over600: ved(131) },
+      tricycle: { small: ved(28, false), other: ved(131) },
+      // Private HGV (motorhomes over 3,500kg): not listed in Annex A. It has matched the trade licence rate
+      // (£177 in 2026-27), which goes to £185. Confirm against GOV.UK when its tables update in April 2027.
+      motorhomeHeavy: ved(185)
+    }
+  }
+];
 
-  // Cars first registered 1 March 2001 - 31 March 2017, by CO2 band: [band, label, max g/km, rate]
-  cars2001: [
-    ['A', 'up to 100 g/km', 100, [20, 20, 21, null, null]],
-    ['B', '101-110 g/km', 110, [20, 20, 21, null, null]],
-    ['C', '111-120 g/km', 120, [35, 35, 36.75, null, null]],
-    ['D', '121-130 g/km', 130, [170, 170, 178.5, 93.5, 89.25]],
-    ['E', '131-140 g/km', 140, [200, 200, 210, 110, 105]],
-    ['F', '141-150 g/km', 150, [225, 225, 236.25, 123.75, 118.13]],
-    ['G', '151-165 g/km', 165, [275, 275, 288.75, 151.25, 144.38]],
-    ['H', '166-175 g/km', 175, [325, 325, 341.25, 178.75, 170.63]],
-    ['I', '176-185 g/km', 185, [360, 360, 378, 198, 189]],
-    ['J', '186-200 g/km', 200, [410, 410, 430.5, 225.5, 215.25]],
-    ['K', '201-225 g/km', 225, [445, 445, 467.25, 244.75, 233.63]],
-    ['L', '226-255 g/km', 255, [760, 760, 798, 418, 399]],
-    ['M', 'over 255 g/km', Infinity, [790, 790, 829.5, 434.5, 414.75]]
-  ],
-
-  // Cars and light goods vehicles before 1 March 2001 (and motorhomes up to 3,500kg): by engine size
-  engine: { upTo1549: [230, 230, 241.5, 126.5, 120.75], over1549: [375, 375, 393.75, 206.25, 196.88] },
-
-  // Light goods vehicles (vans up to 3,500kg) registered on or after 1 March 2001
-  lgv: { standard: [360, 360, 378, 198, 189], euro: [140, 140, 147, 77, 73.5] },
-
-  // Motorcycles (with or without sidecar), by engine size
-  motorcycle: {
-    zero: [27, 27, 28.35, null, null],
-    upTo150: [27, 27, 28.35, null, null],
-    upTo400: [59, 59, 61.95, 32.45, 30.98],
-    upTo600: [90, 90, 94.5, 49.5, 47.25],
-    over600: [125, 125, 131.25, 68.75, 65.63]
-  },
-  // Tricycles not over 450kg unladen
-  tricycle: { small: [27, 27, 28.35, null, null], other: [125, 125, 131.25, 68.75, 65.63] },
-
-  // Motorhomes over 3,500kg revenue weight
-  motorhomeHeavy: [177, 177, 185.85, 97.35, 92.93]
-};
+// Pick the rate set in force today (UK date), or on ?taxdate=YYYY-MM-DD for testing
+const TAX = (() => {
+  let day = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+  try { const t = new URLSearchParams(location.search).get('taxdate'); if (/^\d{4}-\d{2}-\d{2}$/.test(t || '')) day = t; } catch (e) {}
+  const set = RATE_SETS.filter(s => s.from <= day).sort((a, b) => b.from.localeCompare(a.from))[0] || RATE_SETS[0];
+  return Object.assign({ label: set.label, from: set.from, note: set.note, source: set.source }, set.rates);
+})();
 
 const gbp = n => '£' + (Number.isInteger(n) ? n.toLocaleString('en-GB') : n.toFixed(2));
 
