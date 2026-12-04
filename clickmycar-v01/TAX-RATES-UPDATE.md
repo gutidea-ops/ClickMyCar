@@ -4,7 +4,18 @@ All road tax figures live in `public/tax.js`, in `RATE_SETS`. Each set has a `fr
 uses the newest set whose `from` date has been reached (UK time), so a new year's rates can be
 added as soon as they're announced and they switch on automatically on 1 April.
 
-Two checks a year keep this right. Both are scheduled tasks.
+Each rate set also holds two rules that can change from year to year:
+
+- `historic`: the historic vehicle tax class (£0). Normally `{ years: 40 }`, a rolling exemption:
+  from 1 April, vehicles built before 1 January 40 years earlier qualify (if the build date is unknown,
+  first registered before 8 January). If the government changes the age, change `years`. If it
+  freezes the rolling date, use `{ fixedCutoff: YYYY }` (built before 1 January YYYY).
+- `imports`: imported vehicles are taxed on the date they were **first registered anywhere in the
+  world**, not the date they were registered in the UK (`{ useFirstRegistrationAnywhere: true }`).
+  Imports use the same rate tables as UK vehicles, and imports with no CO2 figure are taxed by
+  engine size (the `engine` rates).
+
+Two checks a year keep all of this right. Both are scheduled tasks.
 
 ## 1. After the autumn Budget (mid-December): add next year's rates
 
@@ -29,8 +40,15 @@ New VED rates are announced at the autumn Budget and take effect the following *
    - Look for **rule changes**, not just new prices: new bands, new thresholds, new vehicle types,
      or Electric Vehicle Excise Duty (pay-per-mile for electric and plug-in hybrid cars, from 1 April 2028).
      A rule change needs code changes in `baseTax()`, not just numbers.
+   - **Historic vehicles:** check the Budget documents and https://www.gov.uk/historic-vehicles for
+     any change to the 40-year rolling exemption (age, freeze, abolition, new conditions). Set the new
+     set's `historic` rule accordingly; if nothing changed, copy `{ years: 40 }`.
+   - **Imports:** check for any change to how imported vehicles are taxed (which registration date
+     counts, rules for vehicles with no CO2 figure). If nothing changed, copy the `imports` rule.
 4. Test before and after the switch date by opening the app with `?reg=DEMO` and
-   `?reg=DEMO&taxdate=YYYY-04-01`.
+   `?reg=DEMO&taxdate=YYYY-04-01`. Also run `roadTax()` with test vehicles: a car built in the
+   year that becomes historic that April (should go to £0 on 1 April), an imported car (first
+   registered abroad years before its UK date), and an import with no CO2 figure.
 5. In `public/sw.js`, bump the cache name. Commit and push to `main`; Render deploys automatically.
 
 ## 2. Early April: confirm the new rates are live
@@ -39,6 +57,9 @@ New VED rates are announced at the autumn Budget and take effect the following *
 2. Compare **every** table with the set now in force in `public/tax.js`, including the 6-month and
    Direct Debit figures and the private HGV rate. Fix any differences and update the set's `note`
    to say it was checked against the GOV.UK tables.
-3. Check the live site: https://clickmycar-4.onrender.com/?reg=DEMO should show the new standard rate.
-4. Make sure a set exists for the year that has just started. If it doesn't, the December step was
+3. Check https://www.gov.uk/historic-vehicles shows the build date this set's `historic` rule gives
+   (for `{ years: 40 }` in April 2027: built before 1 January 1987, or first registered before 8 January 1987).
+   Check GOV.UK's guidance for imported vehicles hasn't changed which registration date sets the tax.
+4. Check the live site: https://clickmycar-4.onrender.com/?reg=DEMO should show the new standard rate.
+5. Make sure a set exists for the year that has just started. If it doesn't, the December step was
    missed: add it now from the GOV.UK tables.

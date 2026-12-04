@@ -18,6 +18,12 @@ const RATE_SETS = [
     from: '2026-04-01', label: '2026–27',
     note: 'checked 1 Dec 2026 from the GOV.UK vehicle tax rate tables',
     source: 'https://www.gov.uk/vehicle-tax-rate-tables',
+    // Historic vehicle tax class: rolling 40 years (built before 1 January 40 years before this 1 April;
+    // if build date unknown, first registered before 8 January). Checked on gov.uk/historic-vehicles, 4 Dec 2026.
+    // If the government ever freezes the rolling date, set fixedCutoff: YYYY (built before 1 Jan YYYY) instead.
+    historic: { years: 40 },
+    // Imports: taxed on the date first registered anywhere in the world (not the UK date). Checked 4 Dec 2026.
+    imports: { useFirstRegistrationAnywhere: true },
     rates: {
       // Cars first registered on or after 1 April 2017
       cars2017: {
@@ -75,6 +81,9 @@ const RATE_SETS = [
     from: '2027-04-01', label: '2027–28',
     note: 'as published by HMRC at Budget 2026 (Annex A), checked 4 Dec 2026',
     source: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+    // Budget 2026 made no change to the historic exemption or to how imports are taxed (checked 4 Dec 2026).
+    historic: { years: 40 },
+    imports: { useFirstRegistrationAnywhere: true },
     rates: {
       cars2017: {
         standard: ved(210),
@@ -117,7 +126,8 @@ const TAX = (() => {
   let day = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
   try { const t = new URLSearchParams(location.search).get('taxdate'); if (/^\d{4}-\d{2}-\d{2}$/.test(t || '')) day = t; } catch (e) {}
   const set = RATE_SETS.filter(s => s.from <= day).sort((a, b) => b.from.localeCompare(a.from))[0] || RATE_SETS[0];
-  return Object.assign({ label: set.label, from: set.from, note: set.note, source: set.source }, set.rates);
+  return Object.assign({ day, label: set.label, from: set.from, note: set.note, source: set.source,
+    historicRule: set.historic || { years: 40 }, importRule: set.imports || { useFirstRegistrationAnywhere: true } }, set.rates);
 })();
 
 const gbp = n => '£' + (Number.isInteger(n) ? n.toLocaleString('en-GB') : n.toFixed(2));
@@ -153,6 +163,8 @@ const monthName = s => { const [y, m] = s.split('-').map(Number); return new Dat
 
 // 'YYYY-MM' of first registration, or null if it can't be told reliably
 function firstReg(dv) {
+  // Imports: DVLA taxes on the first registration anywhere (rule kept per tax year in RATE_SETS)
+  if (TAX.importRule && TAX.importRule.useFirstRegistrationAnywhere === false) { const d = regDvla(dv); if (d) return d; }
   const r = regAnywhere(dv);
   if (r) return r;
   const y = dv.yearOfManufacture;
@@ -316,14 +328,15 @@ function baseTax(dv, opts = {}) {
 //  * Not for vehicles used for hire or reward, or commercially for a trade or business.
 //  * It is not automatic: apply at a Post Office, and tax (at £0) and insure it every year.
 //  * MOT: not needed if built or first registered more than 40 years ago and not substantially changed.
-function historic(dv, now = new Date()) {
+function historic(dv, now = new Date(TAX.day + 'T12:00:00')) {
   const y = now.getFullYear();
   const taxYear = now >= new Date(y, 3, 1) ? y : y - 1;   // the 1 April the current rule started
-  const cutoff = taxYear - 40;                            // built before 1 January of this year qualifies
+  const rule = TAX.historicRule;                          // from the rate set in force (see RATE_SETS)
+  const cutoff = rule.fixedCutoff || taxYear - rule.years; // built before 1 January of this year qualifies
   const yom = Number(dv.yearOfManufacture) || null;
   const reg = regAnywhere(dv);                            // 'YYYY-MM', first registration anywhere
   const regYear = reg ? Number(reg.slice(0, 4)) : null;
-  const h = { cutoff, taxYear, status: 'no', motExempt: false };
+  const h = { cutoff, taxYear, status: 'no', motExempt: false, fixed: !!rule.fixedCutoff };
 
   if (yom) {
     if (yom < cutoff) h.status = 'eligible';
@@ -356,7 +369,7 @@ function roadTax(dv, opts = {}) {
     out.notes.unshift(notFor, how);
     if (h.status === 'check') out.notes.unshift('This vehicle was first registered in January ' + h.cutoff + ' and the DVLA data has no build year. It qualifies only if the V5C shows it was registered between 1 and 7 January.');
   } else if (h.status === 'soon') {
-    out.notes.unshift('This vehicle should qualify for the historic vehicle tax class (£0) from 1 April ' + (h.taxYear + 1) + ', when it is 40 years old. ' + notFor);
+    if (!h.fixed) out.notes.unshift('This vehicle should qualify for the historic vehicle tax class (£0) from 1 April ' + (h.taxYear + 1) + ', when it is ' + TAX.historicRule.years + ' years old. ' + notFor);
   }
   if (h.motExempt) out.notes.push('MOT: vehicles built or first registered more than 40 years ago do not need an MOT, unless they have been substantially changed (for example a new chassis, body, axles or engine that changes how it works). It must still be kept roadworthy.');
   return out;
